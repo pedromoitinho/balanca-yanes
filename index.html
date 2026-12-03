@@ -17,7 +17,6 @@
       --ok: #2E7D4F;   --ok-bg: #E3F1E8;
       --warn: #C27014; --warn-bg: #FCEFD9;
       --crit: #C8352E; --crit-bg: #FBE5E3;
-      --anom: #6D4BB0; --anom-bg: #EEE8F8;
       --font: 'Inter', system-ui, sans-serif;
       --font-d: 'Lexend', 'Inter', sans-serif;
     }
@@ -38,7 +37,6 @@
     .ok, .entrada    { --c: var(--ok);   --cb: var(--ok-bg); }
     .aviso           { --c: var(--warn); --cb: var(--warn-bg); }
     .critico, .saida { --c: var(--crit); --cb: var(--crit-bg); }
-    .anom            { --c: var(--anom); --cb: var(--anom-bg); }
     .badge { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: var(--cb); color: var(--c); }
     .tone { color: var(--c); font-weight: 700; }
 
@@ -90,15 +88,8 @@
 
     /* ---------- estrutura ---------- */
     #app { min-height: 100vh; }
-    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: 270px; max-width: 85vw; background: var(--sign); color: #fff; padding: 18px 0 22px; display: flex; flex-direction: column; transform: translateX(-100%); visibility: hidden; transition: transform .22s ease, visibility .22s; }
-    .sidebar.open { transform: none; visibility: visible; }
-    #drawer-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(31, 42, 36, .45); }
-    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 22px 20px; }
-    .drawer-close { background: none; border: none; color: var(--sign-ink); font-size: 28px; line-height: 1; padding: 4px 8px; }
-    .drawer-close:hover { color: #fff; }
-    .menu-btn { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 42px; height: 42px; padding: 0 10px; background: none; border: 1px solid var(--line); border-radius: 4px; flex-shrink: 0; }
-    .menu-btn span { display: block; height: 2.5px; border-radius: 2px; background: var(--ink); }
-    .menu-btn:hover { background: var(--shelf); }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: 270px; background: var(--sign); color: #fff; padding: 18px 0 22px; display: flex; flex-direction: column; }
+    .drawer-head { display: flex; align-items: center; padding: 0 12px 22px 20px; }
     .topbar-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .brand { display: flex; align-items: center; }
     .logo { width: 42px; height: 42px; flex-shrink: 0; }
@@ -110,7 +101,7 @@
     .btn-logout { margin: 0 20px; background: none; border: 1px solid #4E6B5D; color: var(--sign-ink); border-radius: 4px; padding: 8px 10px; font-size: 13.5px; }
     .btn-logout:hover { border-color: var(--sign-ink); color: #fff; }
 
-    .main { min-height: 100vh; display: flex; flex-direction: column; }
+    .main { min-height: 100vh; display: flex; flex-direction: column; margin-left: 270px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 32px 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
     .topbar h2 { font-size: 28px; }
     .topbar-meta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; }
@@ -202,13 +193,14 @@
       #notif-label { display: none; }
       .notif-btn { padding: 7px 9px; }
       .content { padding: 16px 16px 40px; }
-    }
-
-    /* telas largas: o menu empurra o conteúdo em vez de cobrir; no celular continua por cima */
-    @media (min-width: 761px) {
-      .main { transition: margin-left .22s ease; }
-      .sidebar.open ~ .main { margin-left: 270px; }
-      #drawer-backdrop { display: none; }
+      /* no celular o menu vira uma barra fixa no topo, sempre visível */
+      .sidebar { position: sticky; bottom: auto; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px; }
+      .drawer-head { display: none; }
+      .nav-btn { width: auto; white-space: nowrap; padding: 8px 9px; font-size: 14px; border-left: none; border-bottom: 3px solid transparent; }
+      .nav-btn.active { border-bottom-color: var(--tag); }
+      .spacer, .who { display: none; }
+      .btn-logout { margin: 0 0 0 auto; white-space: nowrap; }
+      .main { margin-left: 0; }
     }
 
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -272,11 +264,9 @@
 
   <!-- ===================== APP ===================== -->
   <div id="app" class="hidden">
-    <div id="drawer-backdrop" class="hidden"></div>
     <nav class="sidebar" id="sidebar" aria-label="Navegação principal">
       <div class="drawer-head">
         <div class="brand"><svg class="logo" role="img" aria-label="Painel de Reposição"><use href="#logo-mark"/></svg></div>
-        <button type="button" class="drawer-close" id="menu-close" aria-label="Fechar menu">&times;</button>
       </div>
       <button type="button" class="nav-btn" data-view="shelves">Prateleiras</button>
       <button type="button" class="nav-btn" data-view="alerts">Alertas</button>
@@ -291,7 +281,6 @@
     <main class="main">
       <div class="topbar">
         <div class="topbar-title">
-          <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
           <h2 id="view-title"></h2>
         </div>
         <div class="topbar-meta">
@@ -348,8 +337,6 @@
               <option value="aviso">Aviso de reposição</option>
               <option value="critico">Reposição crítica</option>
               <option value="normalizado">Normalizado</option>
-              <option value="produto_estranho">Produto estranho</option>
-              <option value="produto_estranho_resolvido">Produto estranho resolvido</option>
             </select>
           </div>
           <div class="table-wrap">
@@ -369,7 +356,6 @@
                 <div class="field"><label for="ns-name">Nome</label><input id="ns-name" name="name" required placeholder="Leites"></div>
                 <div class="field"><label for="ns-type">Tipo de produto</label><input id="ns-type" name="productType" required placeholder="Leite integral 1L"></div>
                 <div class="field"><label for="ns-unitw">Peso unitário (kg)</label><input id="ns-unitw" name="unitWeightKg" type="number" step="0.001" min="0.001" value="1.03" required></div>
-                <div class="field"><label for="ns-tol">Tolerância (%)</label><input id="ns-tol" name="tolerancePct" type="number" step="0.1" min="0" value="3" required></div>
                 <div class="field"><label for="ns-cap">Capacidade (unidades)</label><input id="ns-cap" name="capacityUnits" type="number" step="1" min="1" value="20" required></div>
                 <div class="field"><label for="ns-min">Avisar reposição com até (un)</label><input id="ns-min" name="minUnits" type="number" step="1" min="0" placeholder="Automático: metade"></div>
                 <div class="field"><label for="ns-crit">Crítico com até (un)</label><input id="ns-crit" name="criticalUnits" type="number" step="1" min="0" placeholder="Automático: um quarto"></div>
@@ -398,7 +384,7 @@
       <div class="row"><span>Estoque estimado</span><span id="modal-units"></span></div>
       <div class="row"><span>Ocupação</span><span id="modal-occ"></span></div>
       <div class="row"><span>Peso atual</span><span id="modal-weight"></span></div>
-      <div class="row"><span>Peso unitário / tolerância</span><span id="modal-unitw"></span></div>
+      <div class="row"><span>Peso unitário</span><span id="modal-unitw"></span></div>
       <div class="row"><span>Avisar / crítico com até</span><span id="modal-limits"></span></div>
       <div class="row"><span>Última leitura</span><span id="modal-updated"></span></div>
 
@@ -407,7 +393,6 @@
           <div class="field"><label for="edit-name">Nome</label><input id="edit-name"></div>
           <div class="field"><label for="edit-type">Tipo de produto</label><input id="edit-type"></div>
           <div class="field"><label for="edit-unitw">Peso unitário (kg)</label><input id="edit-unitw" type="number" step="0.001"></div>
-          <div class="field"><label for="edit-tol">Tolerância (%)</label><input id="edit-tol" type="number" step="0.1"></div>
           <div class="field"><label for="edit-cap">Capacidade</label><input id="edit-cap" type="number" step="1"></div>
           <div class="field"><label for="edit-min">Avisar reposição com até (un)</label><input id="edit-min" type="number" step="1" min="0" placeholder="Automático: metade"></div>
           <div class="field"><label for="edit-crit">Crítico com até (un)</label><input id="edit-crit" type="number" step="1" min="0" placeholder="Automático: um quarto"></div>
@@ -444,8 +429,7 @@
     // ---------- constantes ----------
     const STATUS_LABEL = { ok: 'Normal', aviso: 'Aviso de reposição', critico: 'Reposição crítica' };
     const HISTORY_LABEL = {
-      ...STATUS_LABEL, normalizado: 'Normalizado',
-      produto_estranho: 'Produto estranho detectado', produto_estranho_resolvido: 'Produto estranho resolvido'
+      ...STATUS_LABEL, normalizado: 'Normalizado'
     };
     const BAD_CREDENTIALS = ['invalid-credential', 'invalid-login-credentials', 'wrong-password', 'user-not-found'];
     const LOGIN_ERRORS = {
@@ -454,7 +438,7 @@
       'network-request-failed': 'Sem conexão com o servidor de login.',
       'user-disabled': 'Este usuário está desativado.'
     };
-    const EDIT_FIELDS = { name: 'edit-name', productType: 'edit-type', unitWeightKg: 'edit-unitw', tolerancePct: 'edit-tol', capacityUnits: 'edit-cap', minUnits: 'edit-min', criticalUnits: 'edit-crit' };
+    const EDIT_FIELDS = { name: 'edit-name', productType: 'edit-type', unitWeightKg: 'edit-unitw', capacityUnits: 'edit-cap', minUnits: 'edit-min', criticalUnits: 'edit-crit' };
 
     // ---------- estado ----------
     const shelvesCache = new Map();
@@ -476,21 +460,18 @@
     const fmtWhen = (ts) => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     const sortedShelves = () => [...shelvesCache.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    const hasAlert = (s) => s.derived.stockStatus !== 'ok' || s.derived.anomaly;
-    const statusBadges = (d) => `<span class="badge ${d.stockStatus}">${STATUS_LABEL[d.stockStatus]}</span>`
-      + (d.anomaly ? ' <span class="badge anom">Produto estranho</span>' : '');
+    const hasAlert = (s) => s.derived.stockStatus !== 'ok';
+    const statusBadges = (d) => `<span class="badge ${d.stockStatus}">${STATUS_LABEL[d.stockStatus]}</span>`;
 
     function computeDerived(shelf) {
       const unitW = Number(shelf.unitWeightKg) || 0;
-      const tol = shelf.toleranceFraction ?? 0.03;
       const cap = Number(shelf.capacityUnits) || 0;
       const w = Number(shelf.currentWeightKg) || 0;
       const units = unitW > 0 ? Math.max(0, Math.round(w / unitW)) : 0;
-      const anomaly = unitW > 0 && Math.abs(w - units * unitW) > unitW * tol && w > unitW * tol;
       const occupancyPct = cap > 0 ? Math.min(1, units / cap) : 0;
       const { warnAt, critAt } = stockLimits(shelf);
       const stockStatus = units <= critAt ? 'critico' : units <= warnAt ? 'aviso' : 'ok';
-      return { units, occupancyPct, stockStatus, anomaly, warnAt, critAt };
+      return { units, occupancyPct, stockStatus, warnAt, critAt };
     }
 
     function stockLimits(shelf) {
@@ -505,7 +486,6 @@
         name: read('name').trim(),
         productType: read('productType').trim(),
         unitWeightKg: Number(read('unitWeightKg')),
-        toleranceFraction: Number(read('tolerancePct')) / 100,
         capacityUnits: Number(read('capacityUnits')),
         minUnits: optionalInt(read('minUnits')),
         criticalUnits: optionalInt(read('criticalUnits'))
@@ -642,19 +622,7 @@
     // ---------- navegação ----------
     document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.view)));
 
-    function setMenu(open) {
-      $('sidebar').classList.toggle('open', open);
-      toggle('drawer-backdrop', open);
-      $('menu-btn').setAttribute('aria-expanded', String(open));
-      if (open) $('menu-close').focus();
-    }
-
-    on('menu-btn', 'click', () => setMenu(true));
-    on('menu-close', 'click', () => setMenu(false));
-    on('drawer-backdrop', 'click', () => setMenu(false));
-
     function showView(name) {
-      setMenu(false);
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
       document.querySelectorAll('.content > section').forEach((sec) => sec.classList.toggle('hidden', sec.id !== 'view-' + name));
       $('view-title').textContent = $('view-' + name).dataset.title;
@@ -693,7 +661,7 @@
           if (activeShelfId) refreshModal();
         }, (err) => console.error('Falha ao ler prateleiras', err)),
 
-        listenLog('history', 200, (list) => { historyCache = list; renderHistory(); }),
+        listenLog('history', 200, (list) => { historyCache = list.filter((h) => !String(h.type).startsWith('produto_estranho')); renderHistory(); }),
         listenLog('movements', 500, (list) => { movementsCache = list; renderMovements(); })
       ];
     }
@@ -704,7 +672,8 @@
         update(ref(db, 'shelves/' + shelf.id), { availableUnits: derived.units })
           .catch((e) => console.error('Falha ao salvar quantidade disponível', e));
       }
-      const next = { stockStatus: derived.stockStatus, anomaly: derived.anomaly, units: derived.units };
+      // anomaly fica sempre false: as regras do banco ainda exigem o campo em shelfStatus
+      const next = { stockStatus: derived.stockStatus, anomaly: false, units: derived.units };
       let prev = null;
       try {
         const result = await runTransaction(ref(db, 'shelfStatus/' + shelf.id), (current) => {
@@ -724,9 +693,6 @@
         if (prev.stockStatus !== next.stockStatus) {
           await logEntry('history', shelf, { type: next.stockStatus === 'ok' ? 'normalizado' : next.stockStatus, occupancyPct: derived.occupancyPct });
         }
-        if (prev.anomaly !== next.anomaly) {
-          await logEntry('history', shelf, { type: next.anomaly ? 'produto_estranho' : 'produto_estranho_resolvido', occupancyPct: derived.occupancyPct });
-        }
       } catch (e) {
         console.error('Falha ao sincronizar status', e);
       }
@@ -745,12 +711,11 @@
     // ---------- notificações ----------
     const NOTIFY = {
       aviso: { icon: '!', tone: 'aviso', title: (s) => `Hora de repor: ${s.name}`, body: (s) => `Restam ${s.derived.units} de ${s.capacityUnits} unidades.` },
-      critico: { icon: '!!', tone: 'critico', title: (s) => `Reposição crítica: ${s.name}`, body: (s) => `Só restam ${s.derived.units} de ${s.capacityUnits} unidades. Reponha agora.` },
-      anom: { icon: '?', tone: 'anom', title: (s) => `Produto estranho em ${s.name}`, body: (s) => `O peso não fecha com unidades de ${s.productType || 'produto'}. Confira a prateleira.` }
+      critico: { icon: '!!', tone: 'critico', title: (s) => `Reposição crítica: ${s.name}`, body: (s) => `Só restam ${s.derived.units} de ${s.capacityUnits} unidades. Reponha agora.` }
     };
 
     function checkAlertChanges() {
-      const current = new Map([...shelvesCache.values()].map((s) => [s.id, { status: s.derived.stockStatus, anomaly: s.derived.anomaly }]));
+      const current = new Map([...shelvesCache.values()].map((s) => [s.id, { status: s.derived.stockStatus }]));
       if (lastAlertState) {
         current.forEach((now, id) => {
           const before = lastAlertState.get(id);
@@ -758,7 +723,6 @@
           const shelf = shelvesCache.get(id);
           const worse = { ok: 0, aviso: 1, critico: 2 };
           if (worse[now.status] > worse[before.status]) notify(shelf, now.status);
-          if (now.anomaly && !before.anomaly) notify(shelf, 'anom');
         });
       }
       lastAlertState = current;
@@ -863,12 +827,10 @@
       const list = sortedShelves().filter(hasAlert).sort((a, b) => a.derived.occupancyPct - b.derived.occupancyPct);
       $('alerts-list').innerHTML = list.length ? list.map((s) => {
         const d = s.derived;
-        const label = d.anomaly
-          ? 'Produto estranho: o peso não fecha com unidades de ' + escapeHtml(s.productType || 'produto')
-          : STATUS_LABEL[d.stockStatus];
+        const label = STATUS_LABEL[d.stockStatus];
         return `
-          <div class="list-row ${d.anomaly ? 'anom' : d.stockStatus}" data-open="${escapeHtml(s.id)}">
-            <div class="dot ${d.anomaly ? 'anom' : d.stockStatus}"></div>
+          <div class="list-row ${d.stockStatus}" data-open="${escapeHtml(s.id)}">
+            <div class="dot ${d.stockStatus}"></div>
             <div class="txt">
               <strong>${escapeHtml(s.name || '—')}</strong>
               <span>${label}. ${d.units} de ${escapeHtml(s.capacityUnits ?? 0)} unidades (${fmtPct(d.occupancyPct)})</span>
@@ -950,7 +912,6 @@
       const s = shelvesCache.get(id);
       if (s && currentRole === 'gerente') {
         Object.entries(EDIT_FIELDS).forEach(([key, inputId]) => { $(inputId).value = s[key] ?? ''; });
-        $('edit-tol').value = Math.round((s.toleranceFraction || 0) * 10000) / 100;
         $('edit-weight').value = s.currentWeightKg || 0;
       }
       $('modal-close').focus();
@@ -971,7 +932,7 @@
       $('modal-units').textContent = `${d.units} / ${s.capacityUnits} unidades`;
       $('modal-occ').textContent = fmtPct(d.occupancyPct);
       $('modal-weight').textContent = fmtKg(s.currentWeightKg);
-      $('modal-unitw').textContent = `${s.unitWeightKg} kg ± ${Math.round((s.toleranceFraction || 0) * 100)}%`;
+      $('modal-unitw').textContent = `${s.unitWeightKg} kg`;
       $('modal-limits').textContent = `${d.warnAt} / ${d.critAt} unidades`;
       $('modal-updated').textContent = fmtWhen(s.updatedAt);
     }
@@ -979,9 +940,7 @@
     on('modal-close', 'click', closeModal);
     on('overlay', 'click', (e) => { if (e.target.id === 'overlay') closeModal(); });
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      if (activeShelfId) closeModal();
-      else setMenu(false);
+      if (e.key === 'Escape' && activeShelfId) closeModal();
     });
 
     on('btn-save-shelf', 'click', (e) => {
