@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel de Reposição</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2040%27%3E%3Crect%20width%3D%2740%27%20height%3D%2740%27%20rx%3D%277%27%20fill%3D%27%231F3A2E%27/%3E%3Crect%20x%3D%278%27%20y%3D%2717%27%20width%3D%276.5%27%20height%3D%2711%27%20rx%3D%271%27%20fill%3D%27%23F2C230%27/%3E%3Crect%20x%3D%2716.75%27%20y%3D%2712%27%20width%3D%276.5%27%20height%3D%2716%27%20rx%3D%271%27%20fill%3D%27%23F2C230%27/%3E%3Cpath%20d%3D%27M28.75%2025V16.5M26%2019.2l2.75-2.8%202.75%202.8%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3Crect%20x%3D%276%27%20y%3D%2729%27%20width%3D%2728%27%20height%3D%273%27%20rx%3D%271.5%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --shelf: #E4E6E1; --paper: #FFFFFF; --rail: #C9CDC5; --rail-dark: #8F968C;
+      --ink: #1F2A24; --ink-soft: #5E6A62; --line: #D3D7CF;
+      --sign: #1F3A2E; --sign-hover: #2A4A3B; --sign-ink: #DCE5DF;
+      --tag: #F2C230; --tag-hover: #E2AF16;
+      --ok: #2E7D4F;   --ok-bg: #E3F1E8;
+      --warn: #C27014; --warn-bg: #FCEFD9;
+      --crit: #C8352E; --crit-bg: #FBE5E3;
+      --anom: #6D4BB0; --anom-bg: #EEE8F8;
+      --font: 'Inter', system-ui, sans-serif;
+      --font-d: 'Lexend', 'Inter', sans-serif;
+    }
+
+    /* ---------- base ---------- */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: var(--font); background: var(--shelf); color: var(--ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+    button, input, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 3px solid var(--tag); outline-offset: 2px; }
+    h1, h2, h3 { font-family: var(--font-d); font-weight: 600; margin: 0; letter-spacing: -.3px; }
+    .hidden { display: none !important; }
+    .muted { color: var(--ink-soft); }
+    .small { font-size: 13px; }
+
+    .ok, .entrada    { --c: var(--ok);   --cb: var(--ok-bg); }
+    .aviso           { --c: var(--warn); --cb: var(--warn-bg); }
+    .critico, .saida { --c: var(--crit); --cb: var(--crit-bg); }
+    .anom            { --c: var(--anom); --cb: var(--anom-bg); }
+    .badge { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: var(--cb); color: var(--c); }
+    .tone { color: var(--c); font-weight: 700; }
+
+    /* ---------- campos e botões ---------- */
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+    .field input { width: 100%; padding: 10px 12px; border: 1px solid var(--rail-dark); border-radius: 4px; font-size: 15px; background: var(--paper); }
+    .field input:focus { outline: 3px solid var(--tag); outline-offset: 0; border-color: var(--ink); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 14px; }
+    .btn { padding: 9px 16px; border-radius: 4px; border: 1px solid var(--rail-dark); background: var(--paper); font-size: 14.5px; font-weight: 600; }
+    .btn:hover:not(:disabled) { background: var(--shelf); }
+    .btn.primary { background: var(--tag); border-color: var(--tag); color: var(--ink); font-weight: 700; }
+    .btn.primary:hover:not(:disabled) { background: var(--tag-hover); border-color: var(--tag-hover); }
+    .btn.danger { color: var(--crit); border-color: var(--crit); }
+    .btn.danger:hover:not(:disabled) { background: var(--crit-bg); }
+    .btn.block { width: 100%; padding: 12px; font-size: 16px; }
+
+    /* ---------- login ---------- */
+    #login-screen { min-height: 100vh; display: grid; grid-template-columns: minmax(360px, 36%) 1fr; }
+    .login-side { position: relative; overflow: hidden; background: var(--sign); color: #fff; padding: 56px 64px; display: flex; flex-direction: column; }
+    .login-brand { display: flex; align-items: center; gap: 14px; }
+    .login-brand-name { padding-left: 14px; border-left: 1px solid #4E6B5D; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--tag); }
+    .login-pitch { margin: auto 0; position: relative; z-index: 1; }
+    .login-pitch::before { content: ""; display: block; width: 56px; height: 4px; background: var(--tag); margin-bottom: 30px; }
+    .login-pitch h1 { font-size: clamp(30px, 2.6vw, 40px); line-height: 1.08; color: #fff; }
+    .login-pitch h1 span { display: block; color: var(--tag); }
+    .login-pitch p { margin: 22px 0 0; max-width: 330px; color: var(--sign-ink); font-size: 15.5px; line-height: 1.6; }
+    .login-foot { position: relative; z-index: 1; font-size: 12px; font-weight: 600; letter-spacing: 2.2px; text-transform: uppercase; color: #8FA89A; }
+    .login-watermark { position: absolute; right: -90px; bottom: -70px; width: 360px; height: 360px; opacity: .09; }
+    .login-main { display: flex; align-items: center; justify-content: center; padding: 40px 24px; background: #F3F4F1; }
+    .login-card { width: 100%; max-width: 410px; }
+    .login-card h2 { font-size: 27px; margin-bottom: 6px; }
+    .login-card .sub { margin: 0 0 30px; }
+    .login-card .field label { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); }
+    .login-card .field input { padding: 13px 14px; background: #fff; border-color: #C3C9C0; border-radius: 5px; }
+    .label-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .link-btn { background: none; border: none; padding: 0; font-size: 13px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+    .link-btn:hover { color: var(--sign); }
+    .pass-wrap { display: flex; }
+    .pass-wrap input { border-radius: 5px 0 0 5px !important; }
+    .pass-toggle { width: 50px; flex-shrink: 0; display: grid; place-items: center; background: #fff; border: 1px solid #C3C9C0; border-left: none; border-radius: 0 5px 5px 0; color: var(--ink-soft); }
+    .pass-toggle:hover { color: var(--ink); background: var(--shelf); }
+    .pass-toggle svg { width: 20px; height: 20px; }
+    .login-card .btn.block { margin-top: 10px; padding: 14px; background: var(--sign); border-color: var(--sign); color: #fff; }
+    .login-card .btn.block:hover:not(:disabled) { background: var(--sign-hover); border-color: var(--sign-hover); }
+    #login-error { color: var(--crit); font-size: 13.5px; margin-top: 12px; min-height: 18px; }
+    #login-error.info { color: var(--ok); }
+    .login-logo { width: 44px; height: 44px; display: block; }
+
+    /* ---------- estrutura ---------- */
+    #app { min-height: 100vh; }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: 270px; max-width: 85vw; background: var(--sign); color: #fff; padding: 18px 0 22px; display: flex; flex-direction: column; transform: translateX(-100%); visibility: hidden; transition: transform .22s ease, visibility .22s; }
+    .sidebar.open { transform: none; visibility: visible; }
+    #drawer-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(31, 42, 36, .45); }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 22px 20px; }
+    .drawer-close { background: none; border: none; color: var(--sign-ink); font-size: 28px; line-height: 1; padding: 4px 8px; }
+    .drawer-close:hover { color: #fff; }
+    .menu-btn { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 42px; height: 42px; padding: 0 10px; background: none; border: 1px solid var(--line); border-radius: 4px; flex-shrink: 0; }
+    .menu-btn span { display: block; height: 2.5px; border-radius: 2px; background: var(--ink); }
+    .menu-btn:hover { background: var(--shelf); }
+    .topbar-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand { display: flex; align-items: center; }
+    .logo { width: 42px; height: 42px; flex-shrink: 0; }
+    .nav-btn { display: block; width: 100%; text-align: left; background: none; border: none; border-left: 4px solid transparent; color: var(--sign-ink); font-size: 15px; padding: 11px 16px; }
+    .nav-btn:hover { background: var(--sign-hover); color: #fff; }
+    .nav-btn.active { border-left-color: var(--tag); background: var(--sign-hover); color: #fff; font-weight: 700; }
+    .spacer { flex: 1; }
+    .who { font-size: 13px; color: var(--sign-ink); opacity: .8; padding: 0 20px 10px; white-space: pre-line; }
+    .btn-logout { margin: 0 20px; background: none; border: 1px solid #4E6B5D; color: var(--sign-ink); border-radius: 4px; padding: 8px 10px; font-size: 13.5px; }
+    .btn-logout:hover { border-color: var(--sign-ink); color: #fff; }
+
+    .main { min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 32px 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .topbar h2 { font-size: 28px; }
+    .topbar-meta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; }
+    .content { padding: 24px 32px 48px; flex: 1; }
+    .count-label { display: block; font-size: 14px; margin-bottom: 16px; }
+    .empty-state { border: 2px dashed var(--rail); border-radius: 6px; padding: 40px 20px; text-align: center; color: var(--ink-soft); }
+    .panel { background: var(--paper); border-radius: 6px; padding: 22px; margin-bottom: 20px; }
+    .panel h3 { font-size: 19px; margin-bottom: 16px; }
+
+    /* ---------- prateleiras: cada cartão é uma gôndola ---------- */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+    .shelf-card { width: 100%; background: var(--paper); border: none; border-radius: 6px 6px 2px 2px; padding: 16px 16px 0; text-align: left; display: flex; flex-direction: column; }
+    .shelf-card:hover .shelf-edge { background: var(--tag-hover); }
+    .shelf-card .name { font-family: var(--font-d); font-size: 18px; font-weight: 600; line-height: 1.2; }
+    .shelf-card .small { margin-top: 2px; }
+    .slots { display: flex; gap: 3px; align-items: flex-end; height: 34px; margin-top: 16px; padding: 0 2px; }
+    .slot { flex: 1; min-width: 3px; height: 26px; border-radius: 2px 2px 0 0; border: 1.5px dashed var(--rail); border-bottom: none; }
+    .slot.filled { height: 32px; border: none; background: var(--c); }
+    .fillbar { height: 32px; margin-top: 16px; background: repeating-linear-gradient(90deg, var(--shelf) 0 10px, transparent 10px 13px); }
+    .fillbar > div { height: 100%; background: var(--c); }
+    .rail { height: 6px; background: var(--rail-dark); margin: 0 -16px; }
+    .shelf-edge { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 8px 16px 10px; background: var(--tag); border-radius: 0 0 2px 2px; }
+    .shelf-edge .qty { display: flex; align-items: baseline; gap: 6px; }
+    .shelf-edge .qty b { font-family: var(--font-d); font-size: 32px; font-weight: 700; line-height: 1; }
+    .shelf-edge .qty span { font-size: 13.5px; font-weight: 600; }
+    .shelf-edge .pct { font-size: 13.5px; font-weight: 600; text-align: right; }
+    .shelf-edge .pct .kg { font-family: var(--font-d); font-size: 20px; font-weight: 700; line-height: 1.1; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 0 14px; }
+
+    /* ---------- listas e tabelas ---------- */
+    .list-row { display: flex; align-items: center; gap: 14px; background: var(--paper); border-radius: 4px; padding: 13px 16px; margin-bottom: 6px; cursor: pointer; border-left: 6px solid var(--c); }
+    .list-row:hover { background: #FAFBF9; }
+    .list-row .dot { display: none; }
+    .list-row .txt { flex: 1; min-width: 0; }
+    .list-row .txt span { display: block; font-size: 13.5px; color: var(--ink-soft); margin-top: 2px; }
+    .list-row .when { white-space: nowrap; }
+    .filters { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filters select { padding: 8px 10px; border: 1px solid var(--rail-dark); border-radius: 4px; background: var(--paper); font-size: 14px; }
+    .summary { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13.5px; color: var(--ink-soft); }
+    .summary b { display: block; font-family: var(--font-d); font-size: 28px; font-weight: 600; line-height: 1.15; color: var(--c, var(--ink)); }
+    .table-wrap { overflow-x: auto; background: var(--paper); border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 13px; font-weight: 700; padding: 11px 16px; border-bottom: 2px solid var(--ink); }
+    td { padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+    tr:last-child td { border-bottom: none; }
+
+    /* ---------- admin ---------- */
+    .admin-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .admin-row:last-child { border-bottom: none; }
+
+    /* ---------- modal ---------- */
+    #overlay { position: fixed; inset: 0; background: rgba(31, 42, 36, .55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal { width: 100%; max-width: 440px; background: var(--paper); border-radius: 6px; padding: 24px; max-height: 88vh; overflow: auto; }
+    .modal h3 { font-size: 23px; margin-bottom: 2px; }
+    .modal-sub { margin: 0 0 16px; }
+    .modal .row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+    .modal .row span:first-child { color: var(--ink-soft); }
+    .modal-close { float: right; background: none; border: none; font-size: 26px; color: var(--ink-soft); line-height: 1; padding: 0 4px; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* ---------- notificações ---------- */
+    .notif-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); font-size: 13px; font-weight: 600; }
+    .notif-btn:hover { background: var(--shelf); }
+    .notif-btn svg { width: 17px; height: 17px; }
+    .notif-btn.on { border-color: var(--ok); color: var(--ok); }
+    #toasts { position: fixed; top: 14px; right: 14px; z-index: 80; display: flex; flex-direction: column; gap: 10px; width: min(370px, calc(100vw - 28px)); pointer-events: none; }
+    .toast { pointer-events: auto; display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: start; padding: 12px 12px 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .97); box-shadow: 0 10px 30px rgba(31, 42, 36, .22); border: 1px solid var(--line); cursor: pointer; animation: toast-in .28s ease-out; }
+    .toast.leaving { animation: toast-out .22s ease-in forwards; }
+    .toast-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--c); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px; font-family: var(--font-d); }
+    .toast-app { font-size: 12px; color: var(--ink-soft); display: flex; gap: 6px; }
+    .toast-title { font-weight: 700; font-size: 14.5px; margin-top: 1px; }
+    .toast-body { font-size: 13.5px; color: var(--ink-soft); margin-top: 1px; }
+    .toast-close { background: none; border: none; color: var(--ink-soft); font-size: 20px; line-height: 1; padding: 0 2px; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+    @keyframes toast-out { to { opacity: 0; transform: translateX(30px); } }
+
+    @media (max-width: 860px) {
+      #login-screen { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .login-side { padding: 28px 24px 32px; }
+      .login-pitch { margin: 34px 0 0; }
+      .login-pitch::before { margin-bottom: 18px; }
+      .login-pitch h1 { font-size: 30px; }
+      .login-pitch p, .login-foot, .login-watermark { display: none; }
+    }
+
+    @media (max-width: 760px) {
+      .topbar { padding: 14px 16px; }
+      .topbar h2 { font-size: 23px; }
+      #notif-label { display: none; }
+      .notif-btn { padding: 7px 9px; }
+      .content { padding: 16px 16px 40px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="toasts" aria-live="polite"></div>
+
+  <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+    <symbol id="logo-mark" viewBox="0 0 40 40">
+      <rect width="40" height="40" rx="7" fill="#1F3A2E"/>
+      <rect x="8" y="17" width="6.5" height="11" rx="1" fill="#F2C230"/>
+      <rect x="16.75" y="12" width="6.5" height="16" rx="1" fill="#F2C230"/>
+      <rect x="25.5" y="12" width="6.5" height="16" rx="1.6" fill="none" stroke="#DCE5DF" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="2.2 1.8"/>
+      <path d="M28.75 25 V16.5 M26 19.2 L28.75 16.4 L31.5 19.2" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="6" y="29" width="28" height="3" rx="1.5" fill="#FFFFFF"/>
+      <rect x="18" y="32" width="4" height="2.5" rx=".8" fill="#F2C230"/>
+    </symbol>
+  </svg>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="login-screen">
+    <aside class="login-side">
+      <div class="login-brand">
+        <svg class="login-logo" role="img" aria-label="Logo do Painel de Reposição"><use href="#logo-mark"/></svg>
+        <span class="login-brand-name">Reposição</span>
+      </div>
+      <div class="login-pitch">
+        <h1><span>Estoque na prateleira,</span>visto em tempo real.</h1>
+        <p>A balança mede, o painel conta os produtos e avisa a equipe quando é hora de repor.</p>
+      </div>
+      <div class="login-foot">Pesar · Contar · Repor</div>
+      <svg class="login-watermark" aria-hidden="true"><use href="#logo-mark"/></svg>
+    </aside>
+
+    <main class="login-main">
+      <form class="login-card" id="login-form" novalidate>
+        <h2>Acessar o painel</h2>
+        <p class="sub muted">Entre com o e-mail e a senha cadastrados pelo gerente.</p>
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="login-pass">Senha</label>
+            <button type="button" class="link-btn" id="forgot-btn">Esqueceu a senha?</button>
+          </div>
+          <div class="pass-wrap">
+            <input id="login-pass" type="password" autocomplete="current-password" required>
+            <button type="button" class="pass-toggle" id="pass-toggle" aria-label="Mostrar senha" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="btn primary block" id="login-btn" type="submit">Entrar</button>
+        <div id="login-error" role="alert" aria-live="polite"></div>
+      </form>
+    </main>
+  </div>
+
+  <!-- ===================== APP ===================== -->
+  <div id="app" class="hidden">
+    <div id="drawer-backdrop" class="hidden"></div>
+    <nav class="sidebar" id="sidebar" aria-label="Navegação principal">
+      <div class="drawer-head">
+        <div class="brand"><svg class="logo" role="img" aria-label="Painel de Reposição"><use href="#logo-mark"/></svg></div>
+        <button type="button" class="drawer-close" id="menu-close" aria-label="Fechar menu">&times;</button>
+      </div>
+      <button type="button" class="nav-btn" data-view="shelves">Prateleiras</button>
+      <button type="button" class="nav-btn" data-view="alerts">Alertas</button>
+      <button type="button" class="nav-btn" data-view="movements">Movimentações</button>
+      <button type="button" class="nav-btn" data-view="history">Histórico</button>
+      <button type="button" class="nav-btn hidden" data-view="admin" id="nav-admin">Admin</button>
+      <div class="spacer"></div>
+      <div class="who" id="who-info"></div>
+      <button type="button" class="btn-logout" id="btn-logout">Sair</button>
+    </nav>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-title">
+          <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
+          <h2 id="view-title"></h2>
+        </div>
+        <div class="topbar-meta">
+          <button type="button" class="notif-btn" id="notif-btn" aria-label="Ativar notificações">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="notif-label">Ativar notificações</span>
+          </button>
+          <span class="muted" id="alert-pill" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="content">
+
+        <!-- Prateleiras -->
+        <section id="view-shelves" data-title="Prateleiras">
+          <span class="count-label muted" id="shelves-count"></span>
+          <div class="grid" id="shelves-grid"></div>
+        </section>
+
+        <!-- Alertas -->
+        <section id="view-alerts" data-title="Alertas" class="hidden">
+          <div id="alerts-list"></div>
+        </section>
+
+        <!-- Movimentações -->
+        <section id="view-movements" data-title="Movimentações" class="hidden">
+          <div class="filters">
+            <select id="mov-filter-shelf" data-all="Todos os produtos" aria-label="Filtrar por produto"></select>
+            <select id="mov-filter-type" aria-label="Filtrar por tipo de movimentação">
+              <option value="">Entradas e saídas</option>
+              <option value="entrada">Somente entradas</option>
+              <option value="saida">Somente saídas</option>
+            </select>
+          </div>
+          <div class="summary">
+            <div class="ok"><b id="mov-total-in">+0</b>unidades entraram</div>
+            <div class="critico"><b id="mov-total-out">−0</b>unidades saíram</div>
+            <div><b id="mov-count">0</b>movimentações</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Quando</th><th>Produto</th><th>Tipo</th><th>Quantidade</th><th>Estoque</th><th>Peso</th></tr></thead>
+              <tbody id="movements-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Histórico -->
+        <section id="view-history" data-title="Histórico" class="hidden">
+          <div class="filters">
+            <select id="hist-filter-shelf" data-all="Todas as prateleiras" aria-label="Filtrar por prateleira"></select>
+            <select id="hist-filter-type" aria-label="Filtrar por tipo de evento">
+              <option value="">Todos os tipos</option>
+              <option value="aviso">Aviso de reposição</option>
+              <option value="critico">Reposição crítica</option>
+              <option value="normalizado">Normalizado</option>
+              <option value="produto_estranho">Produto estranho</option>
+              <option value="produto_estranho_resolvido">Produto estranho resolvido</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Quando</th><th>Prateleira</th><th>Evento</th><th>Peso</th><th>Ocupação</th></tr></thead>
+              <tbody id="history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Admin -->
+        <section id="view-admin" data-title="Administração" class="hidden">
+          <div class="panel">
+            <h3>Nova prateleira</h3>
+            <form id="new-shelf-form">
+              <div class="form-grid">
+                <div class="field"><label for="ns-name">Nome</label><input id="ns-name" name="name" required placeholder="Leites"></div>
+                <div class="field"><label for="ns-type">Tipo de produto</label><input id="ns-type" name="productType" required placeholder="Leite integral 1L"></div>
+                <div class="field"><label for="ns-unitw">Peso unitário (kg)</label><input id="ns-unitw" name="unitWeightKg" type="number" step="0.001" min="0.001" value="1.03" required></div>
+                <div class="field"><label for="ns-tol">Tolerância (%)</label><input id="ns-tol" name="tolerancePct" type="number" step="0.1" min="0" value="3" required></div>
+                <div class="field"><label for="ns-cap">Capacidade (unidades)</label><input id="ns-cap" name="capacityUnits" type="number" step="1" min="1" value="20" required></div>
+                <div class="field"><label for="ns-min">Avisar reposição com até (un)</label><input id="ns-min" name="minUnits" type="number" step="1" min="0" placeholder="Automático: metade"></div>
+                <div class="field"><label for="ns-crit">Crítico com até (un)</label><input id="ns-crit" name="criticalUnits" type="number" step="1" min="0" placeholder="Automático: um quarto"></div>
+              </div>
+              <button class="btn primary" type="submit" style="margin-top: 6px;">Adicionar prateleira</button>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>Prateleiras cadastradas</h3>
+            <div id="admin-shelf-list"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== MODAL DETALHE ===================== -->
+  <div id="overlay" class="hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+      <button type="button" class="modal-close" id="modal-close" aria-label="Fechar">&times;</button>
+      <h3 id="modal-name"></h3>
+      <p class="modal-sub muted" id="modal-type"></p>
+
+      <div class="row"><span>Status</span><span id="modal-status"></span></div>
+      <div class="row"><span>Estoque estimado</span><span id="modal-units"></span></div>
+      <div class="row"><span>Ocupação</span><span id="modal-occ"></span></div>
+      <div class="row"><span>Peso atual</span><span id="modal-weight"></span></div>
+      <div class="row"><span>Peso unitário / tolerância</span><span id="modal-unitw"></span></div>
+      <div class="row"><span>Avisar / crítico com até</span><span id="modal-limits"></span></div>
+      <div class="row"><span>Última leitura</span><span id="modal-updated"></span></div>
+
+      <div id="modal-gerente-tools" class="hidden">
+        <div class="form-grid" style="margin-top: 16px;">
+          <div class="field"><label for="edit-name">Nome</label><input id="edit-name"></div>
+          <div class="field"><label for="edit-type">Tipo de produto</label><input id="edit-type"></div>
+          <div class="field"><label for="edit-unitw">Peso unitário (kg)</label><input id="edit-unitw" type="number" step="0.001"></div>
+          <div class="field"><label for="edit-tol">Tolerância (%)</label><input id="edit-tol" type="number" step="0.1"></div>
+          <div class="field"><label for="edit-cap">Capacidade</label><input id="edit-cap" type="number" step="1"></div>
+          <div class="field"><label for="edit-min">Avisar reposição com até (un)</label><input id="edit-min" type="number" step="1" min="0" placeholder="Automático: metade"></div>
+          <div class="field"><label for="edit-crit">Crítico com até (un)</label><input id="edit-crit" type="number" step="1" min="0" placeholder="Automático: um quarto"></div>
+          <div class="field"><label for="edit-weight">Peso atual para teste manual (kg)</label><input id="edit-weight" type="number" step="0.01"></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="btn-save-shelf">Salvar alterações</button>
+          <button type="button" class="btn danger" id="btn-delete-shelf">Remover prateleira</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+    import {
+      getDatabase, ref, push, set, update, remove, get, onValue,
+      query, orderByChild, limitToLast, serverTimestamp, runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyCOC1v63jSD0nChUSNnLNa5Qvw9TQUZzpk",
+      authDomain: "painel-reposicao.firebaseapp.com",
+      databaseURL: "https://painel-reposicao-default-rtdb.firebaseio.com",
+      projectId: "painel-reposicao",
+      storageBucket: "painel-reposicao.firebasestorage.app",
+      messagingSenderId: "1034735193406",
+      appId: "1:1034735193406:web:6ce25dad0fe02ca032306f"
+    });
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // ---------- constantes ----------
+    const STATUS_LABEL = { ok: 'Normal', aviso: 'Aviso de reposição', critico: 'Reposição crítica' };
+    const HISTORY_LABEL = {
+      ...STATUS_LABEL, normalizado: 'Normalizado',
+      produto_estranho: 'Produto estranho detectado', produto_estranho_resolvido: 'Produto estranho resolvido'
+    };
+    const BAD_CREDENTIALS = ['invalid-credential', 'invalid-login-credentials', 'wrong-password', 'user-not-found'];
+    const LOGIN_ERRORS = {
+      'invalid-email': 'E-mail inválido.',
+      'too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.',
+      'network-request-failed': 'Sem conexão com o servidor de login.',
+      'user-disabled': 'Este usuário está desativado.'
+    };
+    const EDIT_FIELDS = { name: 'edit-name', productType: 'edit-type', unitWeightKg: 'edit-unitw', tolerancePct: 'edit-tol', capacityUnits: 'edit-cap', minUnits: 'edit-min', criticalUnits: 'edit-crit' };
+
+    // ---------- estado ----------
+    const shelvesCache = new Map();
+    let currentRole = null;
+    let activeShelfId = null;
+    let historyCache = [];
+    let movementsCache = [];
+    let unsubscribers = [];
+    let lastAlertState = null;
+    let swRegistration = null;
+
+    // ---------- utilidades ----------
+    const $ = (id) => document.getElementById(id);
+    const on = (id, event, handler) => $(id).addEventListener(event, handler);
+    const toggle = (id, visible) => $(id).classList.toggle('hidden', !visible);
+    const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtPct = (p) => Math.round(p * 100) + '%';
+    const fmtKg = (k) => (Number(k) || 0).toFixed(2) + ' kg';
+    const fmtWhen = (ts) => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const sortedShelves = () => [...shelvesCache.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    const hasAlert = (s) => s.derived.stockStatus !== 'ok' || s.derived.anomaly;
+    const statusBadges = (d) => `<span class="badge ${d.stockStatus}">${STATUS_LABEL[d.stockStatus]}</span>`
+      + (d.anomaly ? ' <span class="badge anom">Produto estranho</span>' : '');
+
+    function computeDerived(shelf) {
+      const unitW = Number(shelf.unitWeightKg) || 0;
+      const tol = shelf.toleranceFraction ?? 0.03;
+      const cap = Number(shelf.capacityUnits) || 0;
+      const w = Number(shelf.currentWeightKg) || 0;
+      const units = unitW > 0 ? Math.max(0, Math.round(w / unitW)) : 0;
+      const anomaly = unitW > 0 && Math.abs(w - units * unitW) > unitW * tol && w > unitW * tol;
+      const occupancyPct = cap > 0 ? Math.min(1, units / cap) : 0;
+      const { warnAt, critAt } = stockLimits(shelf);
+      const stockStatus = units <= critAt ? 'critico' : units <= warnAt ? 'aviso' : 'ok';
+      return { units, occupancyPct, stockStatus, anomaly, warnAt, critAt };
+    }
+
+    function stockLimits(shelf) {
+      const cap = Number(shelf.capacityUnits) || 0;
+      const warnAt = Number.isFinite(shelf.minUnits) ? shelf.minUnits : Math.floor(cap * 0.5);
+      const critAt = Number.isFinite(shelf.criticalUnits) ? shelf.criticalUnits : Math.floor(cap * 0.25);
+      return { warnAt, critAt };
+    }
+
+    function shelfFields(read) {
+      return {
+        name: read('name').trim(),
+        productType: read('productType').trim(),
+        unitWeightKg: Number(read('unitWeightKg')),
+        toleranceFraction: Number(read('tolerancePct')) / 100,
+        capacityUnits: Number(read('capacityUnits')),
+        minUnits: optionalInt(read('minUnits')),
+        criticalUnits: optionalInt(read('criticalUnits'))
+      };
+    }
+
+    function optionalInt(value) {
+      return String(value).trim() === '' ? null : Math.max(0, Math.round(Number(value)));
+    }
+
+    function limitsError(fields) {
+      const { minUnits, criticalUnits, capacityUnits } = fields;
+      if (minUnits !== null && minUnits >= capacityUnits) return 'O aviso de reposição precisa ser menor que a capacidade.';
+      if (minUnits !== null && criticalUnits !== null && criticalUnits > minUnits) return 'O nível crítico não pode ser maior que o nível de aviso.';
+      return null;
+    }
+
+    async function withButton(btn, errorMsg, action) {
+      btn.disabled = true;
+      try { await action(); }
+      catch (e) { console.error(e); alert(errorMsg); }
+      finally { btn.disabled = false; }
+    }
+
+    function renderRows(bodyId, rows, cols, emptyMsg, rowHtml) {
+      $(bodyId).innerHTML = rows.length
+        ? rows.map(rowHtml).join('')
+        : `<tr><td colspan="${cols}" class="muted">${emptyMsg}</td></tr>`;
+    }
+
+    function fillShelfSelect(id) {
+      const sel = $(id);
+      const current = sel.value;
+      sel.innerHTML = `<option value="">${sel.dataset.all}</option>`
+        + sortedShelves().map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name || '—')}</option>`).join('');
+      sel.value = current;
+    }
+
+    function filtered(list, shelfSelect, typeSelect) {
+      const shelfId = $(shelfSelect).value;
+      const type = $(typeSelect).value;
+      return list.filter((x) => (!shelfId || x.shelfId === shelfId) && (!type || x.type === type));
+    }
+
+    // ---------- login ----------
+    on('login-form', 'submit', async (e) => {
+      e.preventDefault();
+      const email = $('login-email').value.trim();
+      const pass = $('login-pass').value;
+      const btn = $('login-btn');
+      $('login-error').classList.remove('info');
+      $('login-error').textContent = email && pass ? '' : 'Preencha e-mail e senha.';
+      if (!email || !pass) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Entrando…';
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        const code = (err?.code || '').replace('auth/', '');
+        $('login-error').textContent = BAD_CREDENTIALS.includes(code)
+          ? 'E-mail ou senha incorretos.'
+          : LOGIN_ERRORS[code] || `Não foi possível entrar (${code || 'erro desconhecido'}).`;
+        console.error('Falha no login', err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar';
+      }
+    });
+
+    on('pass-toggle', 'click', (e) => {
+      const show = $('login-pass').type === 'password';
+      $('login-pass').type = show ? 'text' : 'password';
+      e.currentTarget.setAttribute('aria-pressed', String(show));
+      e.currentTarget.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+    });
+
+    on('forgot-btn', 'click', async () => {
+      const email = $('login-email').value.trim();
+      const msg = $('login-error');
+      msg.classList.remove('info');
+      if (!email) {
+        msg.textContent = 'Digite seu e-mail acima para receber o link de nova senha.';
+        $('login-email').focus();
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        msg.classList.add('info');
+        msg.textContent = 'Se esse e-mail estiver cadastrado, enviamos um link para criar uma nova senha. Confira também o spam.';
+      } catch (err) {
+        const code = (err?.code || '').replace('auth/', '');
+        msg.textContent = LOGIN_ERRORS[code] || 'Não foi possível enviar o e-mail agora. Tente de novo em instantes.';
+      }
+    });
+
+    on('btn-logout', 'click', () => signOut(auth));
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        teardown();
+        toggle('login-screen', true);
+        toggle('app', false);
+        return;
+      }
+      const profile = await get(ref(db, 'users/' + user.uid)).then((s) => s.val()).catch(() => null);
+      if (!profile || !['gerente', 'repositor'].includes(profile.role)) {
+        $('login-error').textContent = 'Login sem acesso ao painel. Peça ao gerente para te cadastrar em "users".';
+        await signOut(auth);
+        return;
+      }
+      currentRole = profile.role;
+      $('who-info').textContent = `${profile.name || user.email}\n${currentRole === 'gerente' ? 'Gerente' : 'Repositor'}`;
+      toggle('nav-admin', currentRole === 'gerente');
+      $('login-pass').value = '';
+      $('login-error').textContent = '';
+      toggle('login-screen', false);
+      toggle('app', true);
+      showView('shelves');
+      startListeners();
+    });
+
+    function teardown() {
+      unsubscribers.forEach((unsub) => unsub());
+      unsubscribers = [];
+      closeModal();
+      shelvesCache.clear();
+      historyCache = [];
+      movementsCache = [];
+      currentRole = null;
+      lastAlertState = null;
+    }
+
+    // ---------- navegação ----------
+    document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.view)));
+
+    function setMenu(open) {
+      $('sidebar').classList.toggle('open', open);
+      toggle('drawer-backdrop', open);
+      $('menu-btn').setAttribute('aria-expanded', String(open));
+      if (open) $('menu-close').focus();
+    }
+
+    on('menu-btn', 'click', () => setMenu(true));
+    on('menu-close', 'click', () => setMenu(false));
+    on('drawer-backdrop', 'click', () => setMenu(false));
+
+    function showView(name) {
+      setMenu(false);
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+      document.querySelectorAll('.content > section').forEach((sec) => sec.classList.toggle('hidden', sec.id !== 'view-' + name));
+      $('view-title').textContent = $('view-' + name).dataset.title;
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-open]');
+      if (target) openModal(target.dataset.open);
+    });
+
+    // ---------- tempo real ----------
+    function listenLog(path, limit, onData) {
+      return onValue(query(ref(db, path), orderByChild('timestamp'), limitToLast(limit)), (snap) => {
+        const list = [];
+        snap.forEach((child) => { list.push({ id: child.key, ...child.val() }); });
+        onData(list.reverse());
+      }, (err) => console.error(`Falha ao ler ${path}`, err));
+    }
+
+    function startListeners() {
+      unsubscribers = [
+        onValue(ref(db, 'shelves'), (snap) => {
+          shelvesCache.clear();
+          Object.entries(snap.val() || {}).forEach(([id, raw]) => {
+            const shelf = { id, ...raw };
+            const derived = computeDerived(shelf);
+            shelvesCache.set(id, { ...shelf, derived });
+            syncStatus(shelf, derived);
+          });
+          checkAlertChanges();
+          renderShelves();
+          renderAlerts();
+          renderAdminList();
+          fillShelfSelect('hist-filter-shelf');
+          fillShelfSelect('mov-filter-shelf');
+          if (activeShelfId) refreshModal();
+        }, (err) => console.error('Falha ao ler prateleiras', err)),
+
+        listenLog('history', 200, (list) => { historyCache = list; renderHistory(); }),
+        listenLog('movements', 500, (list) => { movementsCache = list; renderMovements(); })
+      ];
+    }
+
+    // ---------- registro de eventos (uma vez só, mesmo com vários painéis abertos) ----------
+    async function syncStatus(shelf, derived) {
+      if (shelf.availableUnits !== derived.units) {
+        update(ref(db, 'shelves/' + shelf.id), { availableUnits: derived.units })
+          .catch((e) => console.error('Falha ao salvar quantidade disponível', e));
+      }
+      const next = { stockStatus: derived.stockStatus, anomaly: derived.anomaly, units: derived.units };
+      let prev = null;
+      try {
+        const result = await runTransaction(ref(db, 'shelfStatus/' + shelf.id), (current) => {
+          prev = current;
+          const same = current && ['stockStatus', 'anomaly', 'units'].every((k) => current[k] === next[k]);
+          return same ? undefined : next;
+        }, { applyLocally: false });
+        if (!result.committed || !prev) return;
+
+        if (typeof prev.units === 'number' && prev.units !== next.units) {
+          const delta = next.units - prev.units;
+          await logEntry('movements', shelf, {
+            productType: shelf.productType || '', type: delta > 0 ? 'entrada' : 'saida',
+            delta, fromUnits: prev.units, toUnits: next.units
+          });
+        }
+        if (prev.stockStatus !== next.stockStatus) {
+          await logEntry('history', shelf, { type: next.stockStatus === 'ok' ? 'normalizado' : next.stockStatus, occupancyPct: derived.occupancyPct });
+        }
+        if (prev.anomaly !== next.anomaly) {
+          await logEntry('history', shelf, { type: next.anomaly ? 'produto_estranho' : 'produto_estranho_resolvido', occupancyPct: derived.occupancyPct });
+        }
+      } catch (e) {
+        console.error('Falha ao sincronizar status', e);
+      }
+    }
+
+    function logEntry(path, shelf, fields) {
+      return push(ref(db, path), {
+        shelfId: shelf.id,
+        shelfName: shelf.name || '',
+        weightKg: Number(shelf.currentWeightKg) || 0,
+        timestamp: serverTimestamp(),
+        ...fields
+      }).catch((e) => console.error(`Falha ao registrar em ${path}`, e));
+    }
+
+    // ---------- notificações ----------
+    const NOTIFY = {
+      aviso: { icon: '!', tone: 'aviso', title: (s) => `Hora de repor: ${s.name}`, body: (s) => `Restam ${s.derived.units} de ${s.capacityUnits} unidades.` },
+      critico: { icon: '!!', tone: 'critico', title: (s) => `Reposição crítica: ${s.name}`, body: (s) => `Só restam ${s.derived.units} de ${s.capacityUnits} unidades. Reponha agora.` },
+      anom: { icon: '?', tone: 'anom', title: (s) => `Produto estranho em ${s.name}`, body: (s) => `O peso não fecha com unidades de ${s.productType || 'produto'}. Confira a prateleira.` }
+    };
+
+    function checkAlertChanges() {
+      const current = new Map([...shelvesCache.values()].map((s) => [s.id, { status: s.derived.stockStatus, anomaly: s.derived.anomaly }]));
+      if (lastAlertState) {
+        current.forEach((now, id) => {
+          const before = lastAlertState.get(id);
+          if (!before) return;
+          const shelf = shelvesCache.get(id);
+          const worse = { ok: 0, aviso: 1, critico: 2 };
+          if (worse[now.status] > worse[before.status]) notify(shelf, now.status);
+          if (now.anomaly && !before.anomaly) notify(shelf, 'anom');
+        });
+      }
+      lastAlertState = current;
+    }
+
+    function notify(shelf, kind) {
+      const cfg = NOTIFY[kind];
+      const title = cfg.title(shelf);
+      const body = cfg.body(shelf);
+      showToast(shelf.id, cfg, title, body);
+      if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+        const options = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: `${shelf.id}-${kind}`, renotify: true, data: { shelfId: shelf.id } };
+        if (swRegistration) swRegistration.showNotification(title, options).catch(() => {});
+        else { try { new Notification(title, options).onclick = () => { window.focus(); openModal(shelf.id); }; } catch (e) { console.warn(e); } }
+      }
+    }
+
+    function showToast(shelfId, cfg, title, body) {
+      const el = document.createElement('div');
+      el.className = `toast ${cfg.tone}`;
+      el.setAttribute('role', 'status');
+      el.innerHTML = `
+        <div class="toast-icon">${cfg.icon}</div>
+        <div>
+          <div class="toast-app"><span>Painel de Reposição</span><span>agora</span></div>
+          <div class="toast-title">${escapeHtml(title)}</div>
+          <div class="toast-body">${escapeHtml(body)}</div>
+        </div>
+        <button type="button" class="toast-close" aria-label="Dispensar">&times;</button>`;
+      const dismiss = () => { el.classList.add('leaving'); setTimeout(() => el.remove(), 220); };
+      el.addEventListener('click', (e) => {
+        if (shelfId && !e.target.closest('.toast-close')) openModal(shelfId);
+        dismiss();
+      });
+      $('toasts').prepend(el);
+      while ($('toasts').children.length > 4) $('toasts').lastElementChild.remove();
+      setTimeout(dismiss, 9000);
+    }
+
+    function renderNotifButton() {
+      const supported = 'Notification' in window;
+      const granted = supported && Notification.permission === 'granted';
+      $('notif-btn').classList.toggle('on', granted);
+      $('notif-label').textContent = !supported ? 'Avisos na tela' : granted ? 'Notificações ativas'
+        : Notification.permission === 'denied' ? 'Notificações bloqueadas' : 'Ativar notificações';
+    }
+
+    on('notif-btn', 'click', async () => {
+      if (!('Notification' in window)) {
+        alert('Este navegador não aceita notificações do sistema. Os avisos continuam aparecendo na tela do painel.');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        alert('As notificações estão bloqueadas para este site. Libere nas configurações do navegador (ícone ao lado do endereço).');
+        return;
+      }
+      if (Notification.permission === 'default') await Notification.requestPermission();
+      renderNotifButton();
+      if (Notification.permission === 'granted') {
+        showToast(null, NOTIFY.aviso, 'Notificações ativadas', 'Você será avisado quando um produto precisar de reposição.');
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then((reg) => { swRegistration = reg; }).catch(() => {});
+      navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.shelfId) openModal(e.data.shelfId); });
+    }
+    renderNotifButton();
+
+    // ---------- telas ----------
+    function renderShelves() {
+      const shelves = sortedShelves();
+      $('shelves-count').textContent = plural(shelves.length, 'prateleira cadastrada', 'prateleiras cadastradas');
+      $('shelves-grid').innerHTML = shelves.length
+        ? shelves.map(shelfCard).join('')
+        : '<div class="empty-state">Nenhuma prateleira cadastrada ainda.</div>';
+      const alerts = shelves.filter(hasAlert).length;
+      $('alert-pill').textContent = alerts ? plural(alerts, 'alerta ativo', 'alertas ativos') : 'Tudo normal';
+    }
+
+    function shelfCard(s) {
+      const d = s.derived;
+      const cap = Number(s.capacityUnits) || 0;
+      const fill = cap > 0 && cap <= 40
+        ? `<div class="slots">${Array.from({ length: cap }, (_, i) => `<div class="slot${i < d.units ? ' filled' : ''}"></div>`).join('')}</div>`
+        : `<div class="fillbar"><div style="width: ${fmtPct(d.occupancyPct)}"></div></div>`;
+      return `
+        <button type="button" class="shelf-card ${d.stockStatus}" data-open="${escapeHtml(s.id)}">
+          <div class="name">${escapeHtml(s.name || '—')}</div>
+          <div class="small muted">${escapeHtml(s.productType || '')}</div>
+          ${fill}
+          <div class="rail"></div>
+          <div class="shelf-edge">
+            <div class="qty"><b>${d.units}</b><span>de ${cap} un</span></div>
+            <div class="pct"><div class="kg">${(Number(s.currentWeightKg) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg</div>${fmtPct(d.occupancyPct)} cheia</div>
+          </div>
+          <div class="badges">${statusBadges(d)}</div>
+        </button>`;
+    }
+
+    function renderAlerts() {
+      const list = sortedShelves().filter(hasAlert).sort((a, b) => a.derived.occupancyPct - b.derived.occupancyPct);
+      $('alerts-list').innerHTML = list.length ? list.map((s) => {
+        const d = s.derived;
+        const label = d.anomaly
+          ? 'Produto estranho: o peso não fecha com unidades de ' + escapeHtml(s.productType || 'produto')
+          : STATUS_LABEL[d.stockStatus];
+        return `
+          <div class="list-row ${d.anomaly ? 'anom' : d.stockStatus}" data-open="${escapeHtml(s.id)}">
+            <div class="dot ${d.anomaly ? 'anom' : d.stockStatus}"></div>
+            <div class="txt">
+              <strong>${escapeHtml(s.name || '—')}</strong>
+              <span>${label}. ${d.units} de ${escapeHtml(s.capacityUnits ?? 0)} unidades (${fmtPct(d.occupancyPct)})</span>
+            </div>
+            <div class="when small muted">${fmtWhen(s.updatedAt)}</div>
+          </div>`;
+      }).join('') : '<div class="empty-state">Nenhum alerta no momento.</div>';
+    }
+
+    function renderHistory() {
+      renderRows('history-body', filtered(historyCache, 'hist-filter-shelf', 'hist-filter-type'), 5, 'Nenhum evento encontrado.', (h) => `
+        <tr>
+          <td>${fmtWhen(h.timestamp)}</td>
+          <td>${escapeHtml(h.shelfName || '—')}</td>
+          <td>${escapeHtml(HISTORY_LABEL[h.type] || h.type)}</td>
+          <td>${fmtKg(h.weightKg)}</td>
+          <td>${fmtPct(h.occupancyPct || 0)}</td>
+        </tr>`);
+    }
+
+    function renderMovements() {
+      const rows = filtered(movementsCache, 'mov-filter-shelf', 'mov-filter-type');
+      const deltas = rows.map((m) => Number(m.delta) || 0);
+      $('mov-total-in').textContent = '+' + deltas.filter((d) => d > 0).reduce((a, b) => a + b, 0);
+      $('mov-total-out').textContent = '−' + -deltas.filter((d) => d < 0).reduce((a, b) => a + b, 0);
+      $('mov-count').textContent = rows.length;
+      renderRows('movements-body', rows, 6, 'Nenhuma movimentação registrada.', (m) => {
+        const tone = m.delta > 0 ? 'entrada' : 'saida';
+        return `
+          <tr>
+            <td>${fmtWhen(m.timestamp)}</td>
+            <td>${escapeHtml(m.shelfName || '—')}<br><span class="small muted">${escapeHtml(m.productType || '')}</span></td>
+            <td><span class="badge ${tone}">${m.delta > 0 ? 'Entrada' : 'Saída'}</span></td>
+            <td class="tone ${tone}">${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta)} un</td>
+            <td>${escapeHtml(m.fromUnits)} → ${escapeHtml(m.toUnits)}</td>
+            <td>${fmtKg(m.weightKg)}</td>
+          </tr>`;
+      });
+    }
+
+    ['hist-filter-shelf', 'hist-filter-type'].forEach((id) => on(id, 'change', renderHistory));
+    ['mov-filter-shelf', 'mov-filter-type'].forEach((id) => on(id, 'change', renderMovements));
+
+    // ---------- admin ----------
+    function renderAdminList() {
+      const shelves = sortedShelves();
+      $('admin-shelf-list').innerHTML = shelves.length ? shelves.map((s) => `
+        <div class="admin-row">
+          <div>
+            <strong>${escapeHtml(s.name || '—')}</strong>
+            <div class="small muted">${escapeHtml(s.productType || '')}, ${escapeHtml(s.unitWeightKg)} kg por unidade, cabem ${escapeHtml(s.capacityUnits)}</div>
+          </div>
+          <button type="button" class="btn" data-open="${escapeHtml(s.id)}">Abrir</button>
+        </div>`).join('') : '<p class="muted">Nenhuma prateleira ainda.</p>';
+    }
+
+    on('new-shelf-form', 'submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const fields = shelfFields((key) => form.elements[key].value);
+      const problem = limitsError(fields);
+      if (problem) return alert(problem);
+      withButton(form.querySelector('[type="submit"]'), 'Não foi possível criar a prateleira. Confira suas permissões.', async () => {
+        await set(push(ref(db, 'shelves')), {
+          ...fields,
+          currentWeightKg: 0,
+          updatedAt: serverTimestamp()
+        });
+        form.reset();
+      });
+    });
+
+    // ---------- modal ----------
+    function openModal(id) {
+      activeShelfId = id;
+      toggle('overlay', true);
+      toggle('modal-gerente-tools', currentRole === 'gerente');
+      refreshModal();
+      const s = shelvesCache.get(id);
+      if (s && currentRole === 'gerente') {
+        Object.entries(EDIT_FIELDS).forEach(([key, inputId]) => { $(inputId).value = s[key] ?? ''; });
+        $('edit-tol').value = Math.round((s.toleranceFraction || 0) * 10000) / 100;
+        $('edit-weight').value = s.currentWeightKg || 0;
+      }
+      $('modal-close').focus();
+    }
+
+    function closeModal() {
+      activeShelfId = null;
+      toggle('overlay', false);
+    }
+
+    function refreshModal() {
+      const s = shelvesCache.get(activeShelfId);
+      if (!s) return closeModal();
+      const d = s.derived;
+      $('modal-name').textContent = s.name || '—';
+      $('modal-type').textContent = s.productType || '';
+      $('modal-status').innerHTML = statusBadges(d);
+      $('modal-units').textContent = `${d.units} / ${s.capacityUnits} unidades`;
+      $('modal-occ').textContent = fmtPct(d.occupancyPct);
+      $('modal-weight').textContent = fmtKg(s.currentWeightKg);
+      $('modal-unitw').textContent = `${s.unitWeightKg} kg ± ${Math.round((s.toleranceFraction || 0) * 100)}%`;
+      $('modal-limits').textContent = `${d.warnAt} / ${d.critAt} unidades`;
+      $('modal-updated').textContent = fmtWhen(s.updatedAt);
+    }
+
+    on('modal-close', 'click', closeModal);
+    on('overlay', 'click', (e) => { if (e.target.id === 'overlay') closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (activeShelfId) closeModal();
+      else setMenu(false);
+    });
+
+    on('btn-save-shelf', 'click', (e) => {
+      if (!activeShelfId) return;
+      const fields = shelfFields((key) => $(EDIT_FIELDS[key]).value);
+      const problem = limitsError(fields);
+      if (problem) return alert(problem);
+      withButton(e.currentTarget, 'Não foi possível salvar. Confira suas permissões.', () =>
+        update(ref(db, 'shelves/' + activeShelfId), {
+          ...fields,
+          currentWeightKg: Number($('edit-weight').value),
+          updatedAt: serverTimestamp()
+        }));
+    });
+
+    on('btn-delete-shelf', 'click', (e) => {
+      const id = activeShelfId;
+      if (!id || !confirm('Remover esta prateleira? Essa ação não pode ser desfeita.')) return;
+      withButton(e.currentTarget, 'Não foi possível remover. Confira suas permissões.', async () => {
+        await remove(ref(db, 'shelves/' + id));
+        await remove(ref(db, 'shelfStatus/' + id)).catch(() => {});
+        closeModal();
+      });
+    });
+  </script>
+</body>
+</html>
