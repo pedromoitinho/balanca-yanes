@@ -204,6 +204,13 @@
       .content { padding: 16px 16px 40px; }
     }
 
+    /* telas largas: o menu empurra o conteúdo em vez de cobrir; no celular continua por cima */
+    @media (min-width: 761px) {
+      .main { transition: margin-left .22s ease; }
+      .sidebar.open ~ .main { margin-left: 270px; }
+      #drawer-backdrop { display: none; }
+    }
+
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
