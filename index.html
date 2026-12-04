@@ -161,6 +161,11 @@
     .modal .row span:first-child { color: var(--ink-soft); }
     .modal-close { float: right; background: none; border: none; font-size: 26px; color: var(--ink-soft); line-height: 1; padding: 0 4px; }
     .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .weigh { background: var(--shelf); border-radius: 6px; padding: 16px; margin-bottom: 14px; text-align: center; }
+    .weigh-label { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); }
+    .weigh-kg { font-family: var(--font-d); font-size: 40px; font-weight: 700; line-height: 1.15; margin: 4px 0 2px; }
+    .weigh-units { font-weight: 600; min-height: 21px; }
+    .weigh .small { margin: 4px 0 12px; }
 
     /* ---------- notificações ---------- */
     .notif-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); font-size: 13px; font-weight: 600; }
@@ -380,13 +385,21 @@
       <h3 id="modal-name"></h3>
       <p class="modal-sub muted" id="modal-type"></p>
 
+      <div class="weigh">
+        <div class="weigh-label">Na balança agora</div>
+        <div class="weigh-kg" id="weigh-kg" aria-live="polite">—</div>
+        <div class="weigh-units" id="weigh-units"></div>
+        <div class="small muted" id="weigh-when"></div>
+        <button type="button" class="btn primary block" id="btn-save-weigh">Salvar pesagem</button>
+      </div>
+
       <div class="row"><span>Status</span><span id="modal-status"></span></div>
       <div class="row"><span>Estoque estimado</span><span id="modal-units"></span></div>
       <div class="row"><span>Ocupação</span><span id="modal-occ"></span></div>
       <div class="row"><span>Peso atual</span><span id="modal-weight"></span></div>
       <div class="row"><span>Peso unitário</span><span id="modal-unitw"></span></div>
       <div class="row"><span>Avisar / crítico com até</span><span id="modal-limits"></span></div>
-      <div class="row"><span>Última leitura</span><span id="modal-updated"></span></div>
+      <div class="row"><span>Última pesagem</span><span id="modal-updated"></span></div>
 
       <div id="modal-gerente-tools" class="hidden">
         <div class="form-grid" style="margin-top: 16px;">
@@ -449,6 +462,10 @@
     let unsubscribers = [];
     let lastAlertState = null;
     let swRegistration = null;
+    let scaleReading = null;
+    let scaleTimer = null;
+    // a balança envia pelo menos a cada 30 s; sem leitura há mais que isso, está desligada
+    const SCALE_STALE_MS = 90000;
 
     // ---------- utilidades ----------
     const $ = (id) => document.getElementById(id);
@@ -457,6 +474,7 @@
     const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtPct = (p) => Math.round(p * 100) + '%';
     const fmtKg = (k) => (Number(k) || 0).toFixed(2) + ' kg';
+    const fmtKg3 = (k) => (Number(k) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' kg';
     const fmtWhen = (ts) => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     const sortedShelves = () => [...shelvesCache.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
@@ -661,6 +679,11 @@
           if (activeShelfId) refreshModal();
         }, (err) => console.error('Falha ao ler prateleiras', err)),
 
+        onValue(ref(db, 'scale'), (snap) => {
+          scaleReading = snap.val();
+          if (activeShelfId) renderScale();
+        }, (err) => console.error('Falha ao ler a balança', err)),
+
         listenLog('history', 200, (list) => { historyCache = list.filter((h) => !String(h.type).startsWith('produto_estranho')); renderHistory(); }),
         listenLog('movements', 500, (list) => { movementsCache = list; renderMovements(); })
       ];
@@ -817,7 +840,7 @@
           <div class="rail"></div>
           <div class="shelf-edge">
             <div class="qty"><b>${d.units}</b><span>de ${cap} un</span></div>
-            <div class="pct"><div class="kg">${(Number(s.currentWeightKg) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg</div>${fmtPct(d.occupancyPct)} cheia</div>
+            <div class="pct"><div class="kg">${fmtKg3(s.currentWeightKg)}</div>${fmtPct(d.occupancyPct)} cheia</div>
           </div>
           <div class="badges">${statusBadges(d)}</div>
         </button>`;
@@ -909,6 +932,8 @@
       toggle('overlay', true);
       toggle('modal-gerente-tools', currentRole === 'gerente');
       refreshModal();
+      clearInterval(scaleTimer);
+      scaleTimer = setInterval(renderScale, 5000);
       const s = shelvesCache.get(id);
       if (s && currentRole === 'gerente') {
         Object.entries(EDIT_FIELDS).forEach(([key, inputId]) => { $(inputId).value = s[key] ?? ''; });
@@ -919,7 +944,27 @@
 
     function closeModal() {
       activeShelfId = null;
+      clearInterval(scaleTimer);
       toggle('overlay', false);
+    }
+
+    function liveWeight() {
+      const w = Number(scaleReading?.currentWeightKg);
+      const fresh = Date.now() - (Number(scaleReading?.updatedAt) || 0) < SCALE_STALE_MS;
+      return Number.isFinite(w) && fresh ? w : null;
+    }
+
+    function renderScale() {
+      const s = shelvesCache.get(activeShelfId);
+      if (!s) return;
+      const w = liveWeight();
+      $('weigh-kg').textContent = w === null ? '—' : fmtKg3(w);
+      $('weigh-units').textContent = w === null ? ''
+        : `≈ ${plural(computeDerived({ ...s, currentWeightKg: w }).units, 'unidade', 'unidades')} (agora: ${s.derived.units})`;
+      $('weigh-when').textContent = !scaleReading ? 'A balança ainda não enviou nenhuma leitura.'
+        : w === null ? `Balança sem sinal desde ${fmtWhen(scaleReading.updatedAt)}. Confira se ela está ligada.`
+        : 'Coloque os produtos na balança e salve quando o peso parar de mudar.';
+      $('btn-save-weigh').disabled = w === null;
     }
 
     function refreshModal() {
@@ -935,7 +980,20 @@
       $('modal-unitw').textContent = `${s.unitWeightKg} kg`;
       $('modal-limits').textContent = `${d.warnAt} / ${d.critAt} unidades`;
       $('modal-updated').textContent = fmtWhen(s.updatedAt);
+      renderScale();
     }
+
+    on('btn-save-weigh', 'click', (e) => {
+      const id = activeShelfId;
+      const w = liveWeight();
+      if (!id || w === null) return;
+      withButton(e.currentTarget, 'Não foi possível salvar a pesagem. Confira suas permissões.', async () => {
+        await update(ref(db, 'shelves/' + id), { currentWeightKg: w, updatedAt: serverTimestamp() });
+        const s = shelvesCache.get(id) || {};
+        closeModal();
+        showToast(id, { icon: '✓', tone: 'ok' }, `Pesagem salva: ${s.name || ''}`, `${fmtKg3(w)}, ${plural(computeDerived({ ...s, currentWeightKg: w }).units, 'unidade', 'unidades')} em estoque.`);
+      });
+    });
 
     on('modal-close', 'click', closeModal);
     on('overlay', 'click', (e) => { if (e.target.id === 'overlay') closeModal(); });

@@ -26,11 +26,11 @@
           ".validate": "newData.isNumber() && newData.val() >= 1"
         },
         "currentWeightKg": {
-          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'dispositivo' && data.parent().exists()",
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'repositor' || root.child('users').child(auth.uid).child('role').val() === 'dispositivo') && data.parent().exists()",
           ".validate": "newData.isNumber() && newData.val() >= 0"
         },
         "updatedAt": {
-          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'dispositivo' && data.parent().exists()",
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'repositor' || root.child('users').child(auth.uid).child('role').val() === 'dispositivo') && data.parent().exists()",
           ".validate": "newData.isNumber() && newData.val() <= now + 60000"
         },
         "availableUnits": {
@@ -46,6 +46,19 @@
         "$other": {
           ".validate": false
         }
+      }
+    },
+    "scale": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'dispositivo'",
+      "currentWeightKg": {
+        ".validate": "newData.isNumber() && newData.val() >= 0"
+      },
+      "updatedAt": {
+        ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+      },
+      "$other": {
+        ".validate": false
       }
     },
     "shelfStatus": {
