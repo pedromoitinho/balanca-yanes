@@ -364,7 +364,7 @@
                 <div id="scale-save-area">
                   <div class="scale-target" id="scale-target"></div>
                   <button type="button" class="btn primary block" id="btn-scale-save" disabled>Salvar pesagem</button>
-                  <p class="scale-tip small muted">O peso aqui é o mesmo do visor da balança, já sem os 850 g. Para zerar, aperte o botão de reset nela.</p>
+                  <p class="scale-tip small muted">O peso aqui é o mesmo do visor da balança. Para zerar, aperte o botão de reset nela.</p>
                 </div>
 
                 <form id="scale-new-form" class="hidden">
@@ -573,9 +573,6 @@
     let serverOffset = 0;
     // a balança envia pelo menos a cada 30 s; sem leitura há mais que isso, está desligada
     const SCALE_STALE_MS = 90000;
-    // o ESP32 manda o peso sem o desconto e o site tira os mesmos 850 g, para mostrar igual ao visor
-    // (precisa ser igual ao DESCONTO_KG do firmware)
-    const SCALE_DISCOUNT_KG = 0.850;
     // o ESP32 só manda leitura nova quando o peso muda 10 g; sem mudança por 2,5 s, está estável
     const SCALE_STABLE_MS = 2500;
     // relógio do servidor do Firebase (o updatedAt da balança vem dele, não do computador)
@@ -1083,7 +1080,7 @@
     function liveWeight() {
       const w = Number(scaleReading?.currentWeightKg);
       const fresh = serverNow() - (Number(scaleReading?.updatedAt) || 0) < SCALE_STALE_MS;
-      return Number.isFinite(w) && fresh ? Math.round((w - SCALE_DISCOUNT_KG) * 1000) / 1000 + 0 : null;
+      return Number.isFinite(w) && fresh ? Math.round(w * 1000) / 1000 + 0 : null;
     }
 
     const unitsAt = (shelf, w) => computeDerived({ ...shelf, currentWeightKg: w }).units;
@@ -1101,7 +1098,7 @@
         : scaleReading ? `Sem sinal desde ${fmtWhen(scaleReading.updatedAt)}. Confira se ela está ligada.`
         : 'A balança ainda não enviou nenhuma leitura.';
 
-      // peso negativo (por causa do desconto de 900 g no ESP32) aparece, mas não é salvo em produto
+      // peso negativo aparece, mas não é salvo em produto
       const negative = w !== null && w < 0;
       const s = shelvesCache.get(scaleSelectedId);
       $('scale-target').innerHTML = !s ? 'Escolha na lista o produto que está na balança.'
