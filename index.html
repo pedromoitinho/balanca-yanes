@@ -136,7 +136,7 @@
     .shelf-card:hover { border-color: var(--line-strong); }
     .shelf-card .name { font-size: 17px; font-weight: 700; font-stretch: 108%; line-height: 1.2; }
     .shelf-card .type { font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
-    .shelf-card .badge { align-self: flex-start; margin-top: 10px; }
+    .card-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .slots { display: flex; gap: 3px; align-items: flex-end; height: 30px; margin-top: 18px; padding: 0 2px; }
     .slot { flex: 1; min-width: 3px; height: 20px; border-radius: 3px 3px 0 0; border: 1.5px dashed var(--line-strong); border-bottom: none; }
     .slot.filled { height: 30px; border: none; background: var(--c); }
@@ -364,7 +364,7 @@
                 <div id="scale-save-area">
                   <div class="scale-target" id="scale-target"></div>
                   <button type="button" class="btn primary block" id="btn-scale-save" disabled>Salvar pesagem</button>
-                  <p class="scale-tip small muted">Para zerar, deixe a balança vazia e aperte o botão de tara nela.</p>
+                  <p class="scale-tip small muted">O peso aqui é o mesmo do visor da balança, já sem os 850 g. Para zerar, aperte o botão de reset nela.</p>
                 </div>
 
                 <form id="scale-new-form" class="hidden">
@@ -380,6 +380,7 @@
                     <div class="field"><label for="sn-cap">Capacidade (un)</label><input id="sn-cap" name="capacityUnits" type="number" step="1" min="1" value="20" required></div>
                     <div class="field"><label for="sn-min">Avisar com até (un)</label><input id="sn-min" name="minUnits" type="number" step="1" min="0" placeholder="Metade"></div>
                     <div class="field"><label for="sn-crit">Crítico com até (un)</label><input id="sn-crit" name="criticalUnits" type="number" step="1" min="0" placeholder="Um quarto"></div>
+                    <div class="field"><label for="sn-limit">Peso limite (kg)</label><input id="sn-limit" name="limitKg" type="number" step="0.001" min="0.001" placeholder="Sem limite"></div>
                   </div>
                   <label class="check"><input type="checkbox" id="sn-stock" name="saveStock" checked><span>Guardar o peso da balança como estoque inicial</span></label>
                   <div class="actions">
@@ -461,6 +462,7 @@
                 <div class="field"><label for="ns-cap">Capacidade (unidades)</label><input id="ns-cap" name="capacityUnits" type="number" step="1" min="1" value="20" required></div>
                 <div class="field"><label for="ns-min">Avisar reposição com até (un)</label><input id="ns-min" name="minUnits" type="number" step="1" min="0" placeholder="Automático: metade"></div>
                 <div class="field"><label for="ns-crit">Crítico com até (un)</label><input id="ns-crit" name="criticalUnits" type="number" step="1" min="0" placeholder="Automático: um quarto"></div>
+                <div class="field"><label for="ns-limit">Peso limite (kg)</label><input id="ns-limit" name="limitKg" type="number" step="0.001" min="0.001" placeholder="Sem limite"></div>
               </div>
               <button class="btn primary" type="submit" style="margin-top: 6px;">Adicionar prateleira</button>
             </form>
@@ -496,6 +498,7 @@
       <div class="row"><span>Peso atual</span><span id="modal-weight"></span></div>
       <div class="row"><span>Peso unitário</span><span id="modal-unitw"></span></div>
       <div class="row"><span>Avisar / crítico com até</span><span id="modal-limits"></span></div>
+      <div class="row"><span>Peso limite</span><span id="modal-limit-kg"></span></div>
       <div class="row"><span>Última pesagem</span><span id="modal-updated"></span></div>
 
       <div id="modal-gerente-tools" class="hidden">
@@ -506,6 +509,7 @@
           <div class="field"><label for="edit-cap">Capacidade</label><input id="edit-cap" type="number" step="1"></div>
           <div class="field"><label for="edit-min">Avisar reposição com até (un)</label><input id="edit-min" type="number" step="1" min="0" placeholder="Automático: metade"></div>
           <div class="field"><label for="edit-crit">Crítico com até (un)</label><input id="edit-crit" type="number" step="1" min="0" placeholder="Automático: um quarto"></div>
+          <div class="field"><label for="edit-limit">Peso limite (kg)</label><input id="edit-limit" type="number" step="0.001" min="0.001" placeholder="Sem limite"></div>
           <div class="field"><label for="edit-weight">Peso atual para teste manual (kg)</label><input id="edit-weight" type="number" step="0.01"></div>
         </div>
         <div class="actions">
@@ -548,7 +552,7 @@
       'network-request-failed': 'Sem conexão com o servidor de login.',
       'user-disabled': 'Este usuário está desativado.'
     };
-    const EDIT_FIELDS = { name: 'edit-name', productType: 'edit-type', unitWeightKg: 'edit-unitw', capacityUnits: 'edit-cap', minUnits: 'edit-min', criticalUnits: 'edit-crit' };
+    const EDIT_FIELDS = { name: 'edit-name', productType: 'edit-type', unitWeightKg: 'edit-unitw', capacityUnits: 'edit-cap', minUnits: 'edit-min', criticalUnits: 'edit-crit', limitKg: 'edit-limit' };
 
     // ---------- estado ----------
     const shelvesCache = new Map();
@@ -569,6 +573,9 @@
     let serverOffset = 0;
     // a balança envia pelo menos a cada 30 s; sem leitura há mais que isso, está desligada
     const SCALE_STALE_MS = 90000;
+    // o ESP32 manda o peso sem o desconto e o site tira os mesmos 850 g, para mostrar igual ao visor
+    // (precisa ser igual ao DESCONTO_KG do firmware)
+    const SCALE_DISCOUNT_KG = 0.850;
     // o ESP32 só manda leitura nova quando o peso muda 10 g; sem mudança por 2,5 s, está estável
     const SCALE_STABLE_MS = 2500;
     // relógio do servidor do Firebase (o updatedAt da balança vem dele, não do computador)
@@ -588,6 +595,10 @@
     const sortedShelves = () => [...shelvesCache.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     const hasAlert = (s) => s.derived.stockStatus !== 'ok';
     const statusBadges = (d) => `<span class="badge ${d.stockStatus}">${STATUS_LABEL[d.stockStatus]}</span>`;
+    // passou do "Peso limite (kg)" do produto? (é o mesmo teste que faz o buzzer do ESP32 tocar)
+    const hasLimit = (s) => Number(s.limitKg) > 0;
+    const overLimit = (s, w = s.currentWeightKg) => hasLimit(s) && Number(w) > Number(s.limitKg);
+    const limitBadge = (s) => overLimit(s) ? '<span class="badge critico">Acima do limite</span>' : '';
 
     function computeDerived(shelf) {
       const unitW = Number(shelf.unitWeightKg) || 0;
@@ -614,8 +625,14 @@
         unitWeightKg: Number(read('unitWeightKg')),
         capacityUnits: Number(read('capacityUnits')),
         minUnits: optionalInt(read('minUnits')),
-        criticalUnits: optionalInt(read('criticalUnits'))
+        criticalUnits: optionalInt(read('criticalUnits')),
+        limitKg: optionalKg(read('limitKg'))
       };
+    }
+
+    // peso limite em branco = produto sem limite
+    function optionalKg(value) {
+      return String(value).trim() === '' ? null : Number(value);
     }
 
     function optionalInt(value) {
@@ -623,7 +640,8 @@
     }
 
     function limitsError(fields) {
-      const { minUnits, criticalUnits, capacityUnits } = fields;
+      const { minUnits, criticalUnits, capacityUnits, limitKg } = fields;
+      if (limitKg !== null && !(limitKg > 0)) return 'O peso limite precisa ser maior que zero.';
       if (minUnits !== null && minUnits >= capacityUnits) return 'O aviso de reposição precisa ser menor que a capacidade.';
       if (minUnits !== null && criticalUnits !== null && criticalUnits > minUnits) return 'O nível crítico não pode ser maior que o nível de aviso.';
       return null;
@@ -965,7 +983,7 @@
         <button type="button" class="shelf-card ${d.stockStatus}" data-open="${escapeHtml(s.id)}">
           <div class="name">${escapeHtml(s.name || '—')}</div>
           <div class="type">${escapeHtml(s.productType || '')}</div>
-          ${statusBadges(d)}
+          <div class="card-badges">${statusBadges(d)}${limitBadge(s)}</div>
           ${fill}
           <div class="shelf-rail"></div>
           <div class="shelf-foot">
@@ -1065,7 +1083,7 @@
     function liveWeight() {
       const w = Number(scaleReading?.currentWeightKg);
       const fresh = serverNow() - (Number(scaleReading?.updatedAt) || 0) < SCALE_STALE_MS;
-      return Number.isFinite(w) && fresh ? w : null;
+      return Number.isFinite(w) && fresh ? Math.round((w - SCALE_DISCOUNT_KG) * 1000) / 1000 + 0 : null;
     }
 
     const unitsAt = (shelf, w) => computeDerived({ ...shelf, currentWeightKg: w }).units;
@@ -1089,8 +1107,9 @@
       $('scale-target').innerHTML = !s ? 'Escolha na lista o produto que está na balança.'
         : `<strong>${escapeHtml(s.name || '—')}</strong> <span class="muted">${escapeHtml(s.productType || '')}</span><br>`
           + (w === null ? 'Sem leitura da balança para salvar.'
-            : negative ? 'Peso negativo: coloque o produto ou aperte a tara na balança para salvar.'
-            : `≈ ${plural(unitsAt(s, w), 'unidade', 'unidades')} na balança (salvo agora: ${s.derived.units})`);
+            : negative ? 'Peso negativo: coloque o produto na balança para salvar.'
+            : `≈ ${plural(unitsAt(s, w), 'unidade', 'unidades')} na balança (salvo agora: ${s.derived.units})`
+              + (overLimit(s, w) ? `<br><strong class="tone critico">Acima do limite de ${fmtKg3(s.limitKg)}</strong>` : ''));
       $('btn-scale-save').disabled = savingWeigh || !s || w === null || negative;
       $('btn-scale-save').textContent = s && w !== null && !negative ? `Salvar ${fmtKg3(w)} em ${s.name || 'produto'}` : 'Salvar pesagem';
 
@@ -1115,7 +1134,7 @@
             <div>${s.derived.units} de ${escapeHtml(s.capacityUnits ?? 0)} un, ${fmtKg3(s.currentWeightKg)}</div>
             <div class="muted" data-preview="${escapeHtml(s.id)}"></div>
           </div>
-          ${statusBadges(s.derived)}
+          ${statusBadges(s.derived)}${limitBadge(s)}
         </button>`).join('')
         : `<div class="empty-state">${all.length ? 'Nenhum produto com esse nome.' : 'Nenhum produto cadastrado ainda.'}</div>`;
       renderScaleLive();
@@ -1144,7 +1163,7 @@
       if (unitWeightAuto && w !== null && w > 0) $('sn-unitw').value = (w / count).toFixed(3);
       $('sn-hint').textContent = !unitWeightAuto ? 'Peso unitário digitado à mão.'
         : w === null ? 'Balança sem sinal: digite o peso de uma unidade.'
-        : w < 0 ? 'Peso negativo na balança: aperte a tara ou digite o peso de uma unidade.'
+        : w < 0 ? 'Peso negativo na balança: coloque o produto ou digite o peso de uma unidade.'
         : w === 0 ? 'Coloque o produto na balança para calcular o peso unitário.'
         : `${fmtKg3(w)} ÷ ${plural(count, 'unidade', 'unidades')}, calculado pela balança.`;
       $('sn-stock').disabled = w === null || w < 0;
@@ -1230,7 +1249,8 @@
       $('weigh-kg').textContent = w === null ? '—' : fmtKg3(w);
       $('weigh-units').textContent = w === null ? ''
         : w < 0 ? 'Peso negativo: não dá para salvar.'
-        : `≈ ${plural(unitsAt(s, w), 'unidade', 'unidades')} (agora: ${s.derived.units})`;
+        : `≈ ${plural(unitsAt(s, w), 'unidade', 'unidades')} (agora: ${s.derived.units})`
+          + (overLimit(s, w) ? `. Acima do limite de ${fmtKg3(s.limitKg)}` : '');
       $('weigh-when').textContent = !scaleReading ? 'A balança ainda não enviou nenhuma leitura.'
         : w === null ? `Balança sem sinal desde ${fmtWhen(scaleReading.updatedAt)}. Confira se ela está ligada.`
         : 'Coloque os produtos na balança e salve quando o peso parar de mudar.';
@@ -1243,12 +1263,13 @@
       const d = s.derived;
       $('modal-name').textContent = s.name || '—';
       $('modal-type').textContent = s.productType || '';
-      $('modal-status').innerHTML = statusBadges(d);
+      $('modal-status').innerHTML = statusBadges(d) + ' ' + limitBadge(s);
       $('modal-units').textContent = `${d.units} / ${s.capacityUnits} unidades`;
       $('modal-occ').textContent = fmtPct(d.occupancyPct);
       $('modal-weight').textContent = fmtKg(s.currentWeightKg);
       $('modal-unitw').textContent = `${s.unitWeightKg} kg`;
       $('modal-limits').textContent = `${d.warnAt} / ${d.critAt} unidades`;
+      $('modal-limit-kg').textContent = hasLimit(s) ? fmtKg3(s.limitKg) : 'Sem limite';
       $('modal-updated').textContent = fmtWhen(s.updatedAt);
       renderScale();
     }

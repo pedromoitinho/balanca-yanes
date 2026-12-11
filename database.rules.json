@@ -43,6 +43,9 @@
         "criticalUnits": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
         },
+        "limitKg": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
         "$other": {
           ".validate": false
         }
