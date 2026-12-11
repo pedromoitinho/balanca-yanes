@@ -216,6 +216,36 @@
     .weigh { background: linear-gradient(160deg, #F2F7FF, #E2ECFC); border: 1px solid #D3E1F7; border-radius: var(--radius); }
     .weigh-kg { color: var(--sign); }
 
+    /* ---------- balança ---------- */
+    .scale-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .scale-pill:hover { background: var(--shelf); }
+    .scale-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: var(--c, var(--rail-dark)); }
+    .scale-layout { display: grid; grid-template-columns: minmax(300px, 390px) 1fr; gap: 20px; align-items: start; }
+    .scale-side { position: sticky; top: 20px; }
+    .scale-live { text-align: center; }
+    .scale-kg { font-family: var(--font-d); font-size: 52px; font-weight: 700; line-height: 1.1; margin: 8px 0 6px; color: var(--sign); font-variant-numeric: tabular-nums; }
+    .scale-state { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--c, var(--ink-soft)); }
+    .scale-target { margin: 18px 0 12px; padding: 12px 14px; border-radius: 10px; background: var(--shelf); text-align: left; font-size: 14px; min-height: 48px; }
+    .scale-target strong { font-family: var(--font-d); font-size: 16px; }
+    .scale-tip { margin: 14px 0 0; text-align: left; }
+    #scale-new-form { text-align: left; }
+    #scale-new-form h3 { font-size: 18px; margin: 22px 0 14px; }
+    .scale-side .form-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+    .sn-hint { margin: -8px 0 14px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 2px 0 8px; }
+    .check input { margin-top: 3px; }
+    .list-head { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+    .list-head input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--rail-dark); border-radius: 8px; font-size: 15px; background: var(--paper); }
+    .list-note { margin: -4px 0 14px; }
+    .pick-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--paper); border: 2px solid transparent; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow); }
+    .pick-row:hover { border-color: var(--rail); }
+    .pick-row[aria-pressed="true"] { border-color: var(--tag); background: #F3F7FF; }
+    .pick-row .txt { flex: 1; min-width: 0; }
+    .pick-row .txt strong { font-family: var(--font-d); font-weight: 600; }
+    .pick-row .txt span { display: block; font-size: 13.5px; color: var(--ink-soft); margin-top: 2px; }
+    .pick-row .nums { text-align: right; font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .admin-tip { margin: -6px 0 16px; }
+
     @media (max-width: 860px) {
       #login-screen { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
       .login-side { padding: 28px 24px 32px; }
@@ -239,6 +269,13 @@
       .spacer, .who { display: none; }
       .btn-logout { margin: 0 0 0 auto; white-space: nowrap; }
       .main { margin-left: 0; }
+      #scale-pill-label { display: none; }
+      .scale-layout { grid-template-columns: 1fr; }
+      .scale-side { position: static; scroll-margin-top: 100px; }
+      .scale-kg { font-size: 44px; }
+      .pick-row { flex-wrap: wrap; gap: 6px 12px; }
+      .pick-row .txt { flex-basis: 100%; }
+      .pick-row .nums { text-align: left; flex: 1; }
     }
 
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -307,6 +344,7 @@
         <div class="brand"><svg class="logo" role="img" aria-label="Painel de Reposição"><use href="#logo-mark"/></svg></div>
       </div>
       <button type="button" class="nav-btn" data-view="shelves">Prateleiras</button>
+      <button type="button" class="nav-btn" data-view="scale">Balança</button>
       <button type="button" class="nav-btn" data-view="alerts">Alertas</button>
       <button type="button" class="nav-btn" data-view="movements">Movimentações</button>
       <button type="button" class="nav-btn" data-view="history">Histórico</button>
@@ -322,6 +360,9 @@
           <h2 id="view-title"></h2>
         </div>
         <div class="topbar-meta">
+          <button type="button" class="scale-pill" id="scale-pill" aria-label="Abrir a tela da balança">
+            <span class="scale-dot"></span><span id="scale-pill-label">Balança:</span><span id="scale-pill-kg">—</span>
+          </button>
           <button type="button" class="notif-btn" id="notif-btn" aria-label="Ativar notificações">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             <span id="notif-label">Ativar notificações</span>
@@ -336,6 +377,55 @@
         <section id="view-shelves" data-title="Prateleiras">
           <span class="count-label muted" id="shelves-count"></span>
           <div class="grid" id="shelves-grid"></div>
+        </section>
+
+        <!-- Balança -->
+        <section id="view-scale" data-title="Balança" class="hidden">
+          <div class="scale-layout">
+            <div class="scale-side" id="scale-side">
+              <div class="panel scale-live">
+                <div class="weigh-label">Na balança agora</div>
+                <div class="scale-kg" id="scale-kg" aria-live="polite">—</div>
+                <div class="scale-state" id="scale-state"><span class="scale-dot"></span><span id="scale-state-text">Aguardando a balança…</span></div>
+
+                <div id="scale-save-area">
+                  <div class="scale-target" id="scale-target"></div>
+                  <button type="button" class="btn primary block" id="btn-scale-save" disabled>Salvar pesagem</button>
+                  <p class="scale-tip small muted">Para zerar, deixe a balança vazia e aperte o botão de tara nela.</p>
+                </div>
+
+                <form id="scale-new-form" class="hidden">
+                  <h3>Novo produto pela balança</h3>
+                  <div class="field"><label for="sn-name">Nome</label><input id="sn-name" name="name" required placeholder="Leites"></div>
+                  <div class="field"><label for="sn-type">Tipo de produto</label><input id="sn-type" name="productType" required placeholder="Leite integral 1L"></div>
+                  <div class="form-grid">
+                    <div class="field"><label for="sn-count">Unidades na balança</label><input id="sn-count" name="unitsOnScale" type="number" step="1" min="1" value="1" required></div>
+                    <div class="field"><label for="sn-unitw">Peso unitário (kg)</label><input id="sn-unitw" name="unitWeightKg" type="number" step="0.001" min="0.001" required></div>
+                  </div>
+                  <p class="sn-hint small muted" id="sn-hint"></p>
+                  <div class="form-grid">
+                    <div class="field"><label for="sn-cap">Capacidade (un)</label><input id="sn-cap" name="capacityUnits" type="number" step="1" min="1" value="20" required></div>
+                    <div class="field"><label for="sn-min">Avisar com até (un)</label><input id="sn-min" name="minUnits" type="number" step="1" min="0" placeholder="Metade"></div>
+                    <div class="field"><label for="sn-crit">Crítico com até (un)</label><input id="sn-crit" name="criticalUnits" type="number" step="1" min="0" placeholder="Um quarto"></div>
+                  </div>
+                  <label class="check"><input type="checkbox" id="sn-stock" name="saveStock" checked><span>Guardar o peso da balança como estoque inicial</span></label>
+                  <div class="actions">
+                    <button type="submit" class="btn primary">Cadastrar produto</button>
+                    <button type="button" class="btn" id="sn-cancel">Cancelar</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div>
+              <div class="list-head">
+                <input type="search" id="scale-search" placeholder="Buscar produto" aria-label="Buscar produto">
+                <button type="button" class="btn" id="btn-scale-new">+ Novo produto</button>
+              </div>
+              <p class="list-note small muted" id="scale-new-note">Escolha o produto que está na balança. Só o gerente cadastra produtos novos.</p>
+              <div id="scale-list"></div>
+            </div>
+          </div>
         </section>
 
         <!-- Alertas -->
@@ -389,6 +479,7 @@
         <section id="view-admin" data-title="Administração" class="hidden">
           <div class="panel">
             <h3>Nova prateleira</h3>
+            <p class="admin-tip small muted">Sem saber o peso de cada unidade? Cadastre pesando o produto na <button type="button" class="link-btn" id="goto-scale-new">tela Balança</button>.</p>
             <form id="new-shelf-form">
               <div class="form-grid">
                 <div class="field"><label for="ns-name">Nome</label><input id="ns-name" name="name" required placeholder="Leites"></div>
@@ -496,9 +587,19 @@
     let lastAlertState = null;
     let swRegistration = null;
     let scaleReading = null;
-    let scaleTimer = null;
+    let scaleTick = null;
+    let scaleSelectedId = null;
+    let scaleLastValue = null;
+    let scaleChangedAt = 0;
+    let savingWeigh = false;
+    let unitWeightAuto = true;
+    let serverOffset = 0;
     // a balança envia pelo menos a cada 30 s; sem leitura há mais que isso, está desligada
     const SCALE_STALE_MS = 90000;
+    // o ESP32 só manda leitura nova quando o peso muda 10 g; sem mudança por 2,5 s, está estável
+    const SCALE_STABLE_MS = 2500;
+    // relógio do servidor do Firebase (o updatedAt da balança vem dele, não do computador)
+    const serverNow = () => Date.now() + serverOffset;
 
     // ---------- utilidades ----------
     const $ = (id) => document.getElementById(id);
@@ -651,6 +752,8 @@
       currentRole = profile.role;
       $('who-info').textContent = `${profile.name || user.email}\n${currentRole === 'gerente' ? 'Gerente' : 'Repositor'}`;
       toggle('nav-admin', currentRole === 'gerente');
+      toggle('btn-scale-new', currentRole === 'gerente');
+      toggle('scale-new-note', currentRole !== 'gerente');
       $('login-pass').value = '';
       $('login-error').textContent = '';
       toggle('login-screen', false);
@@ -662,6 +765,12 @@
     function teardown() {
       unsubscribers.forEach((unsub) => unsub());
       unsubscribers = [];
+      clearInterval(scaleTick);
+      scaleReading = null;
+      scaleSelectedId = null;
+      scaleLastValue = null;
+      $('scale-new-form').reset();
+      setScaleMode('save');
       closeModal();
       shelvesCache.clear();
       historyCache = [];
@@ -709,17 +818,30 @@
           renderAdminList();
           fillShelfSelect('hist-filter-shelf');
           fillShelfSelect('mov-filter-shelf');
+          renderScaleList();
           if (activeShelfId) refreshModal();
         }, (err) => console.error('Falha ao ler prateleiras', err)),
 
+        onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
+          serverOffset = Number(snap.val()) || 0;
+          renderScaleLive();
+        }),
+
+        // o ESP32 grava aqui: /scale = { currentWeightKg, updatedAt }
         onValue(ref(db, 'scale'), (snap) => {
           scaleReading = snap.val();
-          if (activeShelfId) renderScale();
+          const value = Number(scaleReading?.currentWeightKg);
+          if (scaleLastValue !== null && value !== scaleLastValue) scaleChangedAt = Date.now();
+          scaleLastValue = value;
+          renderScaleLive();
         }, (err) => console.error('Falha ao ler a balança', err)),
 
         listenLog('history', 200, (list) => { historyCache = list.filter((h) => !String(h.type).startsWith('produto_estranho')); renderHistory(); }),
         listenLog('movements', 500, (list) => { movementsCache = list; renderMovements(); })
       ];
+      // atualiza "sem sinal" e "estável" mesmo quando não chega leitura nova
+      clearInterval(scaleTick);
+      scaleTick = setInterval(renderScaleLive, 2000);
     }
 
     // ---------- registro de eventos (uma vez só, mesmo com vários painéis abertos) ----------
@@ -959,14 +1081,156 @@
       });
     });
 
+    on('goto-scale-new', 'click', () => {
+      showView('scale');
+      setScaleMode('new');
+      $('sn-name').focus();
+    });
+
+    // ---------- balança ----------
+    function liveWeight() {
+      const w = Number(scaleReading?.currentWeightKg);
+      const fresh = serverNow() - (Number(scaleReading?.updatedAt) || 0) < SCALE_STALE_MS;
+      return Number.isFinite(w) && fresh ? w : null;
+    }
+
+    const unitsAt = (shelf, w) => computeDerived({ ...shelf, currentWeightKg: w }).units;
+
+    function renderScaleLive() {
+      const w = liveWeight();
+      const stable = w !== null && Date.now() - scaleChangedAt > SCALE_STABLE_MS;
+      const tone = w !== null ? (stable ? 'ok' : 'aviso') : scaleReading ? 'critico' : '';
+      $('scale-pill').className = `scale-pill ${tone}`;
+      $('scale-pill-kg').textContent = w === null ? 'sem sinal' : fmtKg3(w);
+      $('scale-kg').textContent = w === null ? '—' : fmtKg3(w);
+      $('scale-state').className = `scale-state ${tone}`;
+      $('scale-state-text').textContent = w !== null ? (stable ? 'Peso estável' : 'Peso mudando…')
+        : scaleReading ? `Sem sinal desde ${fmtWhen(scaleReading.updatedAt)}. Confira se ela está ligada.`
+        : 'A balança ainda não enviou nenhuma leitura.';
+
+      const s = shelvesCache.get(scaleSelectedId);
+      $('scale-target').innerHTML = !s ? 'Escolha na lista o produto que está na balança.'
+        : `<strong>${escapeHtml(s.name || '—')}</strong> <span class="muted">${escapeHtml(s.productType || '')}</span><br>`
+          + (w === null ? 'Sem leitura da balança para salvar.'
+            : `≈ ${plural(unitsAt(s, w), 'unidade', 'unidades')} na balança (salvo agora: ${s.derived.units})`);
+      $('btn-scale-save').disabled = savingWeigh || !s || w === null;
+      $('btn-scale-save').textContent = s && w !== null ? `Salvar ${fmtKg3(w)} em ${s.name || 'produto'}` : 'Salvar pesagem';
+
+      document.querySelectorAll('[data-preview]').forEach((el) => {
+        const shelf = shelvesCache.get(el.dataset.preview);
+        el.textContent = shelf && w !== null ? `≈ ${unitsAt(shelf, w)} un na balança` : '';
+      });
+
+      if (!$('scale-new-form').classList.contains('hidden')) renderNewProductHint(w);
+      if (activeShelfId) renderScale();
+    }
+
+    function renderScaleList() {
+      if (scaleSelectedId && !shelvesCache.has(scaleSelectedId)) scaleSelectedId = null;
+      const term = $('scale-search').value.trim().toLowerCase();
+      const all = sortedShelves();
+      const list = term ? all.filter((s) => `${s.name || ''} ${s.productType || ''}`.toLowerCase().includes(term)) : all;
+      $('scale-list').innerHTML = list.length ? list.map((s) => `
+        <button type="button" class="pick-row" data-pick="${escapeHtml(s.id)}" aria-pressed="${s.id === scaleSelectedId}">
+          <div class="txt"><strong>${escapeHtml(s.name || '—')}</strong><span>${escapeHtml(s.productType || '')}</span></div>
+          <div class="nums">
+            <div>${s.derived.units} de ${escapeHtml(s.capacityUnits ?? 0)} un · ${fmtKg3(s.currentWeightKg)}</div>
+            <div class="muted" data-preview="${escapeHtml(s.id)}"></div>
+          </div>
+          ${statusBadges(s.derived)}
+        </button>`).join('')
+        : `<div class="empty-state">${all.length ? 'Nenhum produto com esse nome.' : 'Nenhum produto cadastrado ainda.'}</div>`;
+      renderScaleLive();
+    }
+
+    function pickProduct(id) {
+      scaleSelectedId = id;
+      setScaleMode('save');
+      document.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === id)));
+      renderScaleLive();
+      if (window.matchMedia('(max-width: 760px)').matches) $('scale-side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function setScaleMode(mode) {
+      toggle('scale-save-area', mode === 'save');
+      toggle('scale-new-form', mode === 'new');
+      if (mode === 'new') {
+        unitWeightAuto = true;
+        renderNewProductHint(liveWeight());
+      }
+    }
+
+    // peso unitário = peso na balança ÷ unidades, até a pessoa digitar outro valor
+    function renderNewProductHint(w) {
+      const count = Math.max(1, Math.round(Number($('sn-count').value) || 1));
+      if (unitWeightAuto && w !== null && w > 0) $('sn-unitw').value = (w / count).toFixed(3);
+      $('sn-hint').textContent = !unitWeightAuto ? 'Peso unitário digitado à mão.'
+        : w === null ? 'Balança sem sinal: digite o peso de uma unidade.'
+        : w <= 0 ? 'Coloque o produto na balança para calcular o peso unitário.'
+        : `${fmtKg3(w)} ÷ ${plural(count, 'unidade', 'unidades')}, calculado pela balança.`;
+      $('sn-stock').disabled = w === null;
+    }
+
+    async function saveWeighing(id, btn) {
+      const w = liveWeight();
+      const s = shelvesCache.get(id);
+      if (!s || w === null || savingWeigh) return false;
+      savingWeigh = true;
+      btn.disabled = true;
+      try {
+        await update(ref(db, 'shelves/' + id), { currentWeightKg: w, updatedAt: serverTimestamp() });
+        showToast(id, { icon: '✓', tone: 'ok' }, `Pesagem salva: ${s.name || ''}`, `${fmtKg3(w)}, ${plural(unitsAt(s, w), 'unidade', 'unidades')} em estoque.`);
+        return true;
+      } catch (e) {
+        console.error(e);
+        alert('Não foi possível salvar a pesagem. Confira suas permissões.');
+        return false;
+      } finally {
+        savingWeigh = false;
+        renderScaleLive();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-pick]');
+      if (pick) pickProduct(pick.dataset.pick);
+    });
+    on('scale-search', 'input', renderScaleList);
+    on('scale-pill', 'click', () => showView('scale'));
+    on('btn-scale-save', 'click', (e) => { if (scaleSelectedId) saveWeighing(scaleSelectedId, e.currentTarget); });
+    on('btn-scale-new', 'click', () => { setScaleMode('new'); $('sn-name').focus(); });
+    on('sn-cancel', 'click', () => { $('scale-new-form').reset(); setScaleMode('save'); });
+    on('sn-unitw', 'input', () => { unitWeightAuto = false; renderNewProductHint(liveWeight()); });
+    on('sn-count', 'input', () => { unitWeightAuto = true; renderNewProductHint(liveWeight()); });
+
+    on('scale-new-form', 'submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const fields = shelfFields((key) => form.elements[key].value);
+      const problem = limitsError(fields);
+      if (problem) return alert(problem);
+      const w = liveWeight();
+      const keepStock = form.elements.saveStock.checked && w !== null;
+      const count = Math.round(Number(form.elements.unitsOnScale.value));
+      if (keepStock && count > fields.capacityUnits) return alert('A capacidade precisa ser pelo menos o número de unidades que está na balança.');
+      withButton(form.querySelector('[type="submit"]'), 'Não foi possível cadastrar o produto. Confira suas permissões.', async () => {
+        const newRef = push(ref(db, 'shelves'));
+        await set(newRef, { ...fields, currentWeightKg: keepStock ? w : 0, updatedAt: serverTimestamp() });
+        form.reset();
+        scaleSelectedId = newRef.key;
+        setScaleMode('save');
+        renderScaleList();
+        showToast(newRef.key, { icon: '✓', tone: 'ok' }, `Produto cadastrado: ${fields.name}`,
+          keepStock ? `${fmtKg3(w)} guardado como estoque inicial.` : 'Estoque começa em zero. Salve uma pesagem quando quiser.');
+      });
+    });
+
     // ---------- modal ----------
     function openModal(id) {
       activeShelfId = id;
       toggle('overlay', true);
       toggle('modal-gerente-tools', currentRole === 'gerente');
       refreshModal();
-      clearInterval(scaleTimer);
-      scaleTimer = setInterval(renderScale, 5000);
       const s = shelvesCache.get(id);
       if (s && currentRole === 'gerente') {
         Object.entries(EDIT_FIELDS).forEach(([key, inputId]) => { $(inputId).value = s[key] ?? ''; });
@@ -977,14 +1241,7 @@
 
     function closeModal() {
       activeShelfId = null;
-      clearInterval(scaleTimer);
       toggle('overlay', false);
-    }
-
-    function liveWeight() {
-      const w = Number(scaleReading?.currentWeightKg);
-      const fresh = Date.now() - (Number(scaleReading?.updatedAt) || 0) < SCALE_STALE_MS;
-      return Number.isFinite(w) && fresh ? w : null;
     }
 
     function renderScale() {
@@ -993,11 +1250,11 @@
       const w = liveWeight();
       $('weigh-kg').textContent = w === null ? '—' : fmtKg3(w);
       $('weigh-units').textContent = w === null ? ''
-        : `≈ ${plural(computeDerived({ ...s, currentWeightKg: w }).units, 'unidade', 'unidades')} (agora: ${s.derived.units})`;
+        : `≈ ${plural(unitsAt(s, w), 'unidade', 'unidades')} (agora: ${s.derived.units})`;
       $('weigh-when').textContent = !scaleReading ? 'A balança ainda não enviou nenhuma leitura.'
         : w === null ? `Balança sem sinal desde ${fmtWhen(scaleReading.updatedAt)}. Confira se ela está ligada.`
         : 'Coloque os produtos na balança e salve quando o peso parar de mudar.';
-      $('btn-save-weigh').disabled = w === null;
+      $('btn-save-weigh').disabled = savingWeigh || w === null;
     }
 
     function refreshModal() {
@@ -1016,16 +1273,9 @@
       renderScale();
     }
 
-    on('btn-save-weigh', 'click', (e) => {
+    on('btn-save-weigh', 'click', async (e) => {
       const id = activeShelfId;
-      const w = liveWeight();
-      if (!id || w === null) return;
-      withButton(e.currentTarget, 'Não foi possível salvar a pesagem. Confira suas permissões.', async () => {
-        await update(ref(db, 'shelves/' + id), { currentWeightKg: w, updatedAt: serverTimestamp() });
-        const s = shelvesCache.get(id) || {};
-        closeModal();
-        showToast(id, { icon: '✓', tone: 'ok' }, `Pesagem salva: ${s.name || ''}`, `${fmtKg3(w)}, ${plural(computeDerived({ ...s, currentWeightKg: w }).units, 'unidade', 'unidades')} em estoque.`);
-      });
+      if (id && await saveWeighing(id, e.currentTarget) && activeShelfId === id) closeModal();
     });
 
     on('modal-close', 'click', closeModal);
