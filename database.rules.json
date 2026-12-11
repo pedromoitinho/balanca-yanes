@@ -52,7 +52,7 @@
       ".read": "auth != null",
       ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'dispositivo'",
       "currentWeightKg": {
-        ".validate": "newData.isNumber() && newData.val() >= 0"
+        ".validate": "newData.isNumber()"
       },
       "updatedAt": {
         ".validate": "newData.isNumber() && newData.val() <= now + 60000"
